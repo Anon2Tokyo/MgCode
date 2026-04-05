@@ -3,19 +3,26 @@ package com.anon.mygocode;
 import com.anon.mygocode.cli.CliOptions;
 import com.anon.mygocode.config.AppConfig;
 import com.anon.mygocode.config.ConfigLoader;
+import com.anon.mygocode.context.SystemPromptBuilder;
 import com.anon.mygocode.engine.AgentLoop;
 import com.anon.mygocode.engine.ConversationContext;
-import com.anon.mygocode.llm.provider.AnthropicLLMClient;
 import com.anon.mygocode.llm.LLMClient;
+import com.anon.mygocode.llm.provider.AnthropicLLMClient;
 import com.anon.mygocode.llm.provider.OpenAiLLMClient;
+import com.anon.mygocode.mcp.McpManager;
+import com.anon.mygocode.memory.MemoryService;
 import com.anon.mygocode.permissions.DefaultPermissionChecker;
 import com.anon.mygocode.session.SessionStore;
+import com.anon.mygocode.skills.LoadSkillTool;
+import com.anon.mygocode.skills.SkillLoader;
+import com.anon.mygocode.skills.SkillRegistry;
 import com.anon.mygocode.terminal.AnsiRenderer;
 import com.anon.mygocode.terminal.Repl;
 import com.anon.mygocode.tools.ToolRegistry;
 import picocli.CommandLine;
 
 import java.io.IOException;
+import java.nio.file.Path;
 
 /**
  * mygo-code — Java AI Agent CLI
@@ -55,11 +62,46 @@ public class Main implements Runnable {
             System.exit(1);
         }
 
-        // 2. Wire core components
-        LLMClient llmClient = craeteLLMClient(config);
+        // 2. Built-in tools
         ToolRegistry registry = ToolRegistry.createDefault();
+
+        // 3. MCP — discover tools from configured external servers
+        McpManager mcpManager = new McpManager(config.getMcpServers());
+        mcpManager.discoverAndRegister(registry);
+        Runtime.getRuntime().addShutdownHook(new Thread(mcpManager::close));
+
+        // 4. Skills — progressive disclosure: index in system prompt, full body loaded on demand
+        Path cwd  = Path.of(System.getProperty("user.dir"));
+        Path home = Path.of(System.getProperty("user.home"));
+        SkillLoader skillLoader = new SkillLoader();
+        SkillRegistry skillRegistry = new SkillRegistry(skillLoader);
+        skillRegistry.registerAll(skillLoader.loadAll(cwd, home));
+
+        // 5. Memory (KAIROS) — load MEMORY.md index
+        MemoryService memory = new MemoryService(config.getMemoryDir());
+        String memoryIndex = null;
+        try {
+            memory.ensureDirectories();
+            memoryIndex = memory.loadMemoryIndex();
+        } catch (IOException e) {
+            renderer.printSystem("Warning: could not load memory — " + e.getMessage());
+        }
+
+        // 6. Build system prompt via SystemPromptBuilder
+        SystemPromptBuilder promptBuilder = new SystemPromptBuilder(config).withMemory(memoryIndex);
+        if (!skillRegistry.isEmpty()) {
+            promptBuilder.withSkillIndex(skillRegistry.buildIndex());
+        }
+
+        // 7. Wire remaining components (ctx needs the final system prompt)
+        LLMClient llmClient = createLLMClient(config);
         DefaultPermissionChecker permissions = new DefaultPermissionChecker();
-        ConversationContext ctx = new ConversationContext(config, buildSystemPrompt(config));
+        ConversationContext ctx = new ConversationContext(config, promptBuilder.build());
+
+        // 8. LoadSkillTool registered after ctx exists (needs ctx reference)
+        if (!skillRegistry.isEmpty()) {
+            registry.register(new LoadSkillTool(skillRegistry, ctx));
+        }
 
         // 3. Create or resume session
         SessionStore session;
@@ -96,8 +138,8 @@ public class Main implements Runnable {
         }
     }
 
-    private LLMClient craeteLLMClient(AppConfig config) {
-        if (config.getProvider().equals("anthropic")) {
+    private LLMClient createLLMClient(AppConfig config) {
+        if ("anthropic".equals(config.getProvider())) {
             return new AnthropicLLMClient(config);
         } else {
             return new OpenAiLLMClient(config);
@@ -107,23 +149,5 @@ public class Main implements Runnable {
     public static void main(String[] args) {
         int exitCode = new CommandLine(new Main()).execute(args);
         System.exit(exitCode);
-    }
-
-    private static String buildSystemPrompt(AppConfig config) {
-        return """
-                You are mygo-code, an expert AI coding assistant.
-                You have access to tools for reading files, searching code, editing files, and running shell commands.
-                Work directory: %s
-                Model: %s
-
-                Guidelines:
-                - Be concise and precise
-                - When modifying code, prefer targeted edits over full rewrites
-                - Always verify changes by reading files before and after editing
-                - For shell commands, prefer safe, non-destructive operations
-                """.formatted(
-                System.getProperty("user.dir"),
-                config.getModel()
-        );
     }
 }

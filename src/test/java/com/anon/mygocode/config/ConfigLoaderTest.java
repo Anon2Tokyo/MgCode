@@ -1,6 +1,10 @@
 package com.anon.mygocode.config;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ConfigLoaderTest {
@@ -8,11 +12,18 @@ class ConfigLoaderTest {
     private final ConfigLoader loader = new ConfigLoader();
 
     @Test
-    void load_withNullCliArgs_returnsDefaults() {
-        AppConfig config = loader.load(null, null, null, null);
-        assertThat(config.getProvider()).isEqualTo("anthropic");
-        assertThat(config.getModel()).isEqualTo("claude-sonnet-4-6");
-        assertThat(config.getMaxTokens()).isEqualTo(8192);
+    void load_withNullCliArgs_returnsDefaults(@TempDir Path tempDir) {
+        // Run from an empty temp dir so no .mygocode.yaml is found
+        String orig = System.getProperty("user.dir");
+        System.setProperty("user.dir", tempDir.toString());
+        try {
+            AppConfig config = loader.load(null, null, null, null);
+            assertThat(config.getProvider()).isEqualTo("anthropic");
+            assertThat(config.getModel()).isEqualTo("claude-sonnet-4-6");
+            assertThat(config.getMaxTokens()).isEqualTo(8192);
+        } finally {
+            System.setProperty("user.dir", orig);
+        }
     }
 
     @Test

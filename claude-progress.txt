@@ -17,4 +17,4 @@
 [DONE] F12 | compact    | CompactService                        | PASS
 [DONE] F13 | commands   | SlashCommandHandler                   | NA
 [DONE] F14 | memory     | MemoryService（KAIROS）               | PASS
-[TODO] F15 | cost       | CostTracker                           | NA
+[DONE] F15 | cost       | CostTracker                           | PASS

@@ -1,0 +1,38 @@
+package com.anon.mygocode.config;
+
+import lombok.Builder;
+import lombok.Data;
+import java.nio.file.Path;
+
+/**
+ * Application configuration loaded from CLI args, environment variables, and YAML file.
+ * Priority: CLI > ENV > YAML > defaults
+ */
+@Data
+@Builder
+public class AppConfig {
+
+    @Builder.Default
+    private String provider = "anthropic";
+
+    private String apiKey;
+    private String baseUrl;
+
+    @Builder.Default
+    private String model = "claude-sonnet-4-6";
+
+    @Builder.Default
+    private int maxTokens = 8192;
+
+    @Builder.Default
+    private Path memoryDir = Path.of(System.getProperty("user.home"), ".mygocode", "memory");
+
+    @Builder.Default
+    private Path sessionDir = Path.of(System.getProperty("user.home"), ".mygocode", "sessions");
+
+    @Builder.Default
+    private boolean autoCompact = true;
+
+    @Builder.Default
+    private int compactThresholdTokens = 100000;
+}

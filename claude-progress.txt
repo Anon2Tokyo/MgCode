@@ -20,3 +20,4 @@
 [DONE] F15 | cost       | CostTracker                           | PASS
 [DONE] F16 | skills     | Skill + SkillLoader + SkillRegistry + LoadSkillTool | PASS
 [DONE] F17 | mcp        | McpServerConfig + McpTool + McpManager  | PASS
+[DONE] F18 | tools      | AskUserQuestionTool                     | PASS

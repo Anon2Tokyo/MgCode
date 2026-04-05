@@ -36,7 +36,7 @@ public class ToolRegistry {
     }
 
     /**
-     * Creates a ToolRegistry pre-loaded with all 6 built-in tools.
+     * Creates a ToolRegistry pre-loaded with all built-in tools.
      */
     public static ToolRegistry createDefault() {
         ToolRegistry registry = new ToolRegistry();
@@ -46,6 +46,7 @@ public class ToolRegistry {
         registry.register(new EditTool());
         registry.register(new WriteTool());
         registry.register(new BashTool());
+        registry.register(new AskUserQuestionTool());
         return registry;
     }
 }

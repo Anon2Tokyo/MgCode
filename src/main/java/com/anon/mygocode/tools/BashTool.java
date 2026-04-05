@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Executes shell commands with a configurable timeout.
- * Default timeout: 120 seconds (matches cc-mini).
+ * Default timeout: 120 seconds.
  */
 public class BashTool implements Tool {
 

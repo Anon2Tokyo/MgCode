@@ -34,4 +34,18 @@ public class ToolRegistry {
     public boolean hasTools() {
         return !tools.isEmpty();
     }
+
+    /**
+     * Creates a ToolRegistry pre-loaded with all 6 built-in tools.
+     */
+    public static ToolRegistry createDefault() {
+        ToolRegistry registry = new ToolRegistry();
+        registry.register(new ReadTool());
+        registry.register(new GlobTool());
+        registry.register(new GrepTool());
+        registry.register(new EditTool());
+        registry.register(new WriteTool());
+        registry.register(new BashTool());
+        return registry;
+    }
 }

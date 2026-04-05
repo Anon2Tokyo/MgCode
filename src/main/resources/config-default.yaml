@@ -1,0 +1,8 @@
+# mygo-code default configuration
+provider: anthropic
+model: claude-sonnet-4-6
+max_tokens: 8192
+memory_dir: ~/.mygocode/memory
+session_dir: ~/.mygocode/sessions
+auto_compact: true
+compact_threshold_tokens: 100000

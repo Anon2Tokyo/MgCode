@@ -1,0 +1,20 @@
+# mygo-code Coding Progress
+# Format: [STATUS] ID | Module | Name | passes
+# STATUS: TODO / IN_PROGRESS / DONE / SKIP
+# passes: test result (PASS/FAIL/NA)
+
+[TODO] F01 | config     | AppConfig + ConfigLoader              | NA
+[TODO] F02 | llm        | LLMClient + ModelRegistry             | NA
+[TODO] F03 | engine     | AgentEventListener + ConversationContext + AgentLoop | NA
+[TODO] F04 | tools      | Tool接口 + ToolResult + ToolRegistry  | NA
+[TODO] F05 | tools      | ReadTool + GlobTool + GrepTool        | NA
+[TODO] F06 | tools      | EditTool + WriteTool + BashTool       | NA
+[TODO] F07 | permissions| PermissionChecker                     | NA
+[TODO] F08 | session    | SessionMeta + SessionStore            | NA
+[TODO] F09 | terminal   | AnsiRenderer + SpinnerManager         | NA
+[TODO] F10 | terminal   | Repl主循环                            | NA
+[TODO] F11 | context    | SystemPromptBuilder                   | NA
+[TODO] F12 | compact    | CompactService                        | NA
+[TODO] F13 | commands   | SlashCommandHandler                   | NA
+[TODO] F14 | memory     | MemoryService（KAIROS）               | NA
+[TODO] F15 | cost       | CostTracker                           | NA

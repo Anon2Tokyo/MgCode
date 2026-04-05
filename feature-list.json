@@ -1,0 +1,202 @@
+{
+  "project": "mygo-code",
+  "description": "Java rewrite of cc-mini core modules",
+  "phases": [
+    {
+      "phase": 1,
+      "name": "基础层",
+      "features": [
+        {
+          "id": "F01",
+          "module": "config",
+          "name": "AppConfig + ConfigLoader",
+          "description": "三层配置加载：CLI参数 > 环境变量 > YAML文件。AppConfig数据类，模型别名解析。",
+          "files": [
+            "src/main/java/com/anon/mygocode/config/AppConfig.java",
+            "src/main/java/com/anon/mygocode/config/ConfigLoader.java",
+            "src/main/resources/config-default.yaml",
+            "src/test/java/com/anon/mygocode/config/ConfigLoaderTest.java"
+          ],
+          "test_cmd": "mvn test -pl . -Dtest=ConfigLoaderTest"
+        },
+        {
+          "id": "F02",
+          "module": "llm",
+          "name": "LLMClient + ModelRegistry",
+          "description": "LangChain4j底层封装。LLMClient接口，AnthropicLLMClient实现，流式调用，ModelRegistry别名映射。",
+          "files": [
+            "src/main/java/com/anon/mygocode/llm/LLMClient.java",
+            "src/main/java/com/anon/mygocode/llm/AnthropicLLMClient.java",
+            "src/main/java/com/anon/mygocode/llm/ModelRegistry.java",
+            "src/test/java/com/anon/mygocode/llm/ModelRegistryTest.java"
+          ],
+          "test_cmd": "mvn test -pl . -Dtest=ModelRegistryTest"
+        },
+        {
+          "id": "F03",
+          "module": "engine",
+          "name": "AgentEventListener + ConversationContext + AgentLoop",
+          "description": "核心三件套。AgentEventListener回调接口，ConversationContext状态容器，AgentLoop无状态循环（调用LLM→执行工具→循环）。",
+          "files": [
+            "src/main/java/com/anon/mygocode/engine/AgentEventListener.java",
+            "src/main/java/com/anon/mygocode/engine/ConversationContext.java",
+            "src/main/java/com/anon/mygocode/engine/AgentLoop.java",
+            "src/test/java/com/anon/mygocode/engine/ConversationContextTest.java"
+          ],
+          "test_cmd": "mvn test -pl . -Dtest=ConversationContextTest"
+        },
+        {
+          "id": "F04",
+          "module": "tools",
+          "name": "Tool接口 + ToolResult + ToolRegistry",
+          "description": "工具基础设施。Tool接口定义，ToolResult包装类，ToolRegistry注册表。",
+          "files": [
+            "src/main/java/com/anon/mygocode/tools/Tool.java",
+            "src/main/java/com/anon/mygocode/tools/ToolResult.java",
+            "src/main/java/com/anon/mygocode/tools/ToolRegistry.java",
+            "src/test/java/com/anon/mygocode/tools/ToolRegistryTest.java"
+          ],
+          "test_cmd": "mvn test -pl . -Dtest=ToolRegistryTest"
+        },
+        {
+          "id": "F05",
+          "module": "tools",
+          "name": "ReadTool + GlobTool + GrepTool（只读工具）",
+          "description": "三个只读工具实现。ReadTool读文件（支持行范围），GlobTool文件模式匹配，GrepTool内容搜索。",
+          "files": [
+            "src/main/java/com/anon/mygocode/tools/ReadTool.java",
+            "src/main/java/com/anon/mygocode/tools/GlobTool.java",
+            "src/main/java/com/anon/mygocode/tools/GrepTool.java",
+            "src/test/java/com/anon/mygocode/tools/ReadToolTest.java"
+          ],
+          "test_cmd": "mvn test -pl . -Dtest=ReadToolTest"
+        },
+        {
+          "id": "F06",
+          "module": "tools",
+          "name": "EditTool + WriteTool + BashTool（写工具）",
+          "description": "三个写工具实现。EditTool精确字符串替换，WriteTool创建/覆盖文件，BashTool执行shell命令（120s超时）。",
+          "files": [
+            "src/main/java/com/anon/mygocode/tools/EditTool.java",
+            "src/main/java/com/anon/mygocode/tools/WriteTool.java",
+            "src/main/java/com/anon/mygocode/tools/BashTool.java",
+            "src/test/java/com/anon/mygocode/tools/EditToolTest.java"
+          ],
+          "test_cmd": "mvn test -pl . -Dtest=EditToolTest"
+        }
+      ]
+    },
+    {
+      "phase": 2,
+      "name": "交互层",
+      "features": [
+        {
+          "id": "F07",
+          "module": "permissions",
+          "name": "PermissionChecker",
+          "description": "权限检查。只读工具自动允许，写工具询问用户(y/n/a)，a=始终允许记入列表。",
+          "files": [
+            "src/main/java/com/anon/mygocode/permissions/PermissionChecker.java",
+            "src/test/java/com/anon/mygocode/permissions/PermissionCheckerTest.java"
+          ],
+          "test_cmd": "mvn test -pl . -Dtest=PermissionCheckerTest"
+        },
+        {
+          "id": "F08",
+          "module": "session",
+          "name": "SessionMeta + SessionStore",
+          "description": "JSONL会话持久化。SessionMeta元数据，SessionStore读写~/.mygocode/sessions/目录，append_message，list_sessions，get_session。",
+          "files": [
+            "src/main/java/com/anon/mygocode/session/SessionMeta.java",
+            "src/main/java/com/anon/mygocode/session/SessionStore.java",
+            "src/test/java/com/anon/mygocode/session/SessionStoreTest.java"
+          ],
+          "test_cmd": "mvn test -pl . -Dtest=SessionStoreTest"
+        },
+        {
+          "id": "F09",
+          "module": "terminal",
+          "name": "AnsiRenderer + SpinnerManager",
+          "description": "终端渲染。AnsiRenderer流式token渲染（累积+刷新），SpinnerManager等待动画，ANSI颜色常量。",
+          "files": [
+            "src/main/java/com/anon/mygocode/terminal/AnsiRenderer.java",
+            "src/main/java/com/anon/mygocode/terminal/SpinnerManager.java"
+          ],
+          "test_cmd": "mvn compile"
+        },
+        {
+          "id": "F10",
+          "module": "terminal",
+          "name": "Repl主循环",
+          "description": "JLine3 REPL主循环。读取用户输入，分发到AgentLoop或斜杠命令，Ctrl+C中断，历史记录，自动补全斜杠命令。",
+          "files": [
+            "src/main/java/com/anon/mygocode/terminal/Repl.java",
+            "src/main/java/com/anon/mygocode/Main.java",
+            "src/main/java/com/anon/mygocode/cli/CliOptions.java"
+          ],
+          "test_cmd": "mvn compile"
+        }
+      ]
+    },
+    {
+      "phase": 3,
+      "name": "增强层",
+      "features": [
+        {
+          "id": "F11",
+          "module": "context",
+          "name": "SystemPromptBuilder",
+          "description": "分段式系统提示构建。角色描述、工具权限、任务指导、动态环境（工作目录/日期）、Git状态段。",
+          "files": [
+            "src/main/java/com/anon/mygocode/context/SystemPromptBuilder.java",
+            "src/test/java/com/anon/mygocode/context/SystemPromptBuilderTest.java"
+          ],
+          "test_cmd": "mvn test -pl . -Dtest=SystemPromptBuilderTest"
+        },
+        {
+          "id": "F12",
+          "module": "compact",
+          "name": "CompactService",
+          "description": "上下文压缩。token数>100k时触发，保留最近6条，早期消息替换为LLM生成的摘要。",
+          "files": [
+            "src/main/java/com/anon/mygocode/compact/CompactService.java",
+            "src/test/java/com/anon/mygocode/compact/CompactServiceTest.java"
+          ],
+          "test_cmd": "mvn test -pl . -Dtest=CompactServiceTest"
+        },
+        {
+          "id": "F13",
+          "module": "commands",
+          "name": "SlashCommandHandler",
+          "description": "斜杠命令处理器。/help、/clear、/resume、/sessions命令实现。",
+          "files": [
+            "src/main/java/com/anon/mygocode/commands/SlashCommandHandler.java"
+          ],
+          "test_cmd": "mvn compile"
+        },
+        {
+          "id": "F14",
+          "module": "memory",
+          "name": "MemoryService（KAIROS）",
+          "description": "跨会话内存。MEMORY.md索引，每日日志，梦想整合（定时LLM总结）。",
+          "files": [
+            "src/main/java/com/anon/mygocode/memory/MemoryService.java",
+            "src/test/java/com/anon/mygocode/memory/MemoryServiceTest.java"
+          ],
+          "test_cmd": "mvn test -pl . -Dtest=MemoryServiceTest"
+        },
+        {
+          "id": "F15",
+          "module": "cost",
+          "name": "CostTracker",
+          "description": "Token成本追踪。各模型定价，累积成本，格式化输出（输入/输出/缓存/总计）。",
+          "files": [
+            "src/main/java/com/anon/mygocode/cost/CostTracker.java",
+            "src/test/java/com/anon/mygocode/cost/CostTrackerTest.java"
+          ],
+          "test_cmd": "mvn test -pl . -Dtest=CostTrackerTest"
+        }
+      ]
+    }
+  ]
+}

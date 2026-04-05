@@ -16,5 +16,5 @@
 [DONE] F11 | context    | SystemPromptBuilder                   | PASS
 [DONE] F12 | compact    | CompactService                        | PASS
 [DONE] F13 | commands   | SlashCommandHandler                   | NA
-[TODO] F14 | memory     | MemoryService（KAIROS）               | NA
+[DONE] F14 | memory     | MemoryService（KAIROS）               | PASS
 [TODO] F15 | cost       | CostTracker                           | NA

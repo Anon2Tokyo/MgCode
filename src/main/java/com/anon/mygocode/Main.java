@@ -5,8 +5,9 @@ import com.anon.mygocode.config.AppConfig;
 import com.anon.mygocode.config.ConfigLoader;
 import com.anon.mygocode.engine.AgentLoop;
 import com.anon.mygocode.engine.ConversationContext;
-import com.anon.mygocode.llm.AnthropicLLMClient;
+import com.anon.mygocode.llm.provider.AnthropicLLMClient;
 import com.anon.mygocode.llm.LLMClient;
+import com.anon.mygocode.llm.provider.OpenAiLLMClient;
 import com.anon.mygocode.permissions.DefaultPermissionChecker;
 import com.anon.mygocode.session.SessionStore;
 import com.anon.mygocode.terminal.AnsiRenderer;
@@ -55,11 +56,10 @@ public class Main implements Runnable {
         }
 
         // 2. Wire core components
-        LLMClient llmClient = new AnthropicLLMClient(config);
+        LLMClient llmClient = craeteLLMClient(config);
         ToolRegistry registry = ToolRegistry.createDefault();
         DefaultPermissionChecker permissions = new DefaultPermissionChecker();
-        ConversationContext ctx = new ConversationContext(config,
-                buildSystemPrompt(config));
+        ConversationContext ctx = new ConversationContext(config, buildSystemPrompt(config));
 
         // 3. Create or resume session
         SessionStore session;
@@ -93,6 +93,14 @@ public class Main implements Runnable {
         } catch (IOException e) {
             renderer.printError("REPL error: " + e.getMessage());
             System.exit(1);
+        }
+    }
+
+    private LLMClient craeteLLMClient(AppConfig config) {
+        if (config.getProvider().equals("anthropic")) {
+            return new AnthropicLLMClient(config);
+        } else {
+            return new OpenAiLLMClient(config);
         }
     }
 

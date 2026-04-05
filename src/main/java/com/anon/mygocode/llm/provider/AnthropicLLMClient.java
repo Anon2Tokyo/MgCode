@@ -1,6 +1,7 @@
-package com.anon.mygocode.llm;
+package com.anon.mygocode.llm.provider;
 
 import com.anon.mygocode.config.AppConfig;
+import com.anon.mygocode.llm.LLMClient;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.agent.tool.ToolSpecification;

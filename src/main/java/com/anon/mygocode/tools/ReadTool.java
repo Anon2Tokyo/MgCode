@@ -2,8 +2,8 @@ package com.anon.mygocode.tools;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dev.langchain4j.agent.tool.ToolParameters;
 import dev.langchain4j.agent.tool.ToolSpecification;
+import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -32,20 +32,17 @@ public class ReadTool implements Tool {
     }
 
     @Override
-    @SuppressWarnings("deprecation")
     public ToolSpecification getToolSpecification() {
-        ToolParameters params = ToolParameters.builder()
-                .properties(Map.of(
-                    "file_path", Map.of("type", "string", "description", "Absolute path to the file"),
-                    "offset", Map.of("type", "integer", "description", "Line number to start reading from (1-indexed)"),
-                    "limit", Map.of("type", "integer", "description", "Number of lines to read")
-                ))
-                .required(List.of("file_path"))
+        JsonObjectSchema parameters = JsonObjectSchema.builder()
+                .addStringProperty("file_path", "Absolute path to the file")
+                .addIntegerProperty("offset", "Line number to start reading from (1-indexed)")
+                .addIntegerProperty("limit", "Number of lines to read")
+                .required("file_path")
                 .build();
         return ToolSpecification.builder()
                 .name(getName())
                 .description(getDescription())
-                .parameters(params)
+                .parameters(parameters)
                 .build();
     }
 

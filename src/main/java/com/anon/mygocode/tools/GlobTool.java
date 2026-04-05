@@ -2,8 +2,8 @@ package com.anon.mygocode.tools;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dev.langchain4j.agent.tool.ToolParameters;
 import dev.langchain4j.agent.tool.ToolSpecification;
+import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 
 import java.io.IOException;
 import java.nio.file.*;
@@ -30,19 +30,16 @@ public class GlobTool implements Tool {
     }
 
     @Override
-    @SuppressWarnings("deprecation")
     public ToolSpecification getToolSpecification() {
-        ToolParameters params = ToolParameters.builder()
-                .properties(Map.of(
-                    "pattern", Map.of("type", "string", "description", "Glob pattern to match"),
-                    "path", Map.of("type", "string", "description", "Base directory to search in (default: current dir)")
-                ))
-                .required(List.of("pattern"))
+        JsonObjectSchema parameters = JsonObjectSchema.builder()
+                .addStringProperty("pattern", "Glob pattern to match")
+                .addStringProperty("path", "Base directory to search in (default: current dir)")
+                .required("pattern")
                 .build();
         return ToolSpecification.builder()
                 .name(getName())
                 .description(getDescription())
-                .parameters(params)
+                .parameters(parameters)
                 .build();
     }
 

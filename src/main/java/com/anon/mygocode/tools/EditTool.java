@@ -2,8 +2,8 @@ package com.anon.mygocode.tools;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dev.langchain4j.agent.tool.ToolParameters;
 import dev.langchain4j.agent.tool.ToolSpecification;
+import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -29,20 +29,17 @@ public class EditTool implements Tool {
     }
 
     @Override
-    @SuppressWarnings("deprecation")
     public ToolSpecification getToolSpecification() {
-        ToolParameters params = ToolParameters.builder()
-                .properties(Map.of(
-                    "file_path", Map.of("type", "string", "description", "Path to file to edit"),
-                    "old_string", Map.of("type", "string", "description", "Exact string to replace (must be unique)"),
-                    "new_string", Map.of("type", "string", "description", "Replacement string")
-                ))
-                .required(List.of("file_path", "old_string", "new_string"))
+        JsonObjectSchema parameters = JsonObjectSchema.builder()
+                .addStringProperty("file_path", "Path to file to edit")
+                .addStringProperty("old_string", "Exact string to replace (must be unique)")
+                .addStringProperty("new_string", "Replacement string")
+                .required("file_path", "old_string", "new_string")
                 .build();
         return ToolSpecification.builder()
                 .name(getName())
                 .description(getDescription())
-                .parameters(params)
+                .parameters(parameters)
                 .build();
     }
 

@@ -2,8 +2,8 @@ package com.anon.mygocode.tools;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dev.langchain4j.agent.tool.ToolParameters;
 import dev.langchain4j.agent.tool.ToolSpecification;
+import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 
 import java.io.IOException;
 import java.util.List;
@@ -29,20 +29,17 @@ public class BashTool implements Tool {
     }
 
     @Override
-    @SuppressWarnings("deprecation")
     public ToolSpecification getToolSpecification() {
-        ToolParameters params = ToolParameters.builder()
-                .properties(Map.of(
-                    "command", Map.of("type", "string", "description", "Shell command to execute"),
-                    "timeout", Map.of("type", "integer", "description", "Timeout in seconds (default: 120)"),
-                    "description", Map.of("type", "string", "description", "Human-readable description of what this command does")
-                ))
-                .required(List.of("command"))
+        JsonObjectSchema parameters = JsonObjectSchema.builder()
+                .addStringProperty("command", "Shell command to execute")
+                .addIntegerProperty("timeout", "Timeout in seconds (default: 120)")
+                .addStringProperty("description", "Human-readable description of what this command does")
+                .required("command")
                 .build();
         return ToolSpecification.builder()
                 .name(getName())
                 .description(getDescription())
-                .parameters(params)
+                .parameters(parameters)
                 .build();
     }
 

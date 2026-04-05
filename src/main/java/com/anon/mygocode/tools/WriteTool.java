@@ -2,8 +2,8 @@ package com.anon.mygocode.tools;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dev.langchain4j.agent.tool.ToolParameters;
 import dev.langchain4j.agent.tool.ToolSpecification;
+import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -28,19 +28,16 @@ public class WriteTool implements Tool {
     }
 
     @Override
-    @SuppressWarnings("deprecation")
     public ToolSpecification getToolSpecification() {
-        ToolParameters params = ToolParameters.builder()
-                .properties(Map.of(
-                    "file_path", Map.of("type", "string", "description", "Path to file to create or overwrite"),
-                    "content", Map.of("type", "string", "description", "Content to write to the file")
-                ))
-                .required(List.of("file_path", "content"))
+        JsonObjectSchema parameters = JsonObjectSchema.builder()
+                .addStringProperty("file_path", "Path to file to create or overwrite")
+                .addStringProperty("content", "Content to write to the file")
+                .required("file_path", "content")
                 .build();
         return ToolSpecification.builder()
                 .name(getName())
                 .description(getDescription())
-                .parameters(params)
+                .parameters(parameters)
                 .build();
     }
 

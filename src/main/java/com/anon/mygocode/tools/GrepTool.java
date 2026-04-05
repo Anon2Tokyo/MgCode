@@ -2,8 +2,8 @@ package com.anon.mygocode.tools;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dev.langchain4j.agent.tool.ToolParameters;
 import dev.langchain4j.agent.tool.ToolSpecification;
+import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 
 import java.io.*;
 import java.nio.file.*;
@@ -30,22 +30,19 @@ public class GrepTool implements Tool {
     }
 
     @Override
-    @SuppressWarnings("deprecation")
     public ToolSpecification getToolSpecification() {
-        ToolParameters params = ToolParameters.builder()
-                .properties(Map.of(
-                    "pattern", Map.of("type", "string", "description", "Regex pattern to search for"),
-                    "path", Map.of("type", "string", "description", "Directory to search in (default: current dir)"),
-                    "glob", Map.of("type", "string", "description", "File glob filter, e.g. '*.java'"),
-                    "output_mode", Map.of("type", "string", "description", "'files_with_matches' (default) or 'content'"),
-                    "case_insensitive", Map.of("type", "boolean", "description", "Case insensitive search")
-                ))
-                .required(List.of("pattern"))
+        JsonObjectSchema parameters = JsonObjectSchema.builder()
+                .addStringProperty("pattern", "Regex pattern to search for")
+                .addStringProperty("path", "Directory to search in (default: current dir)")
+                .addStringProperty("glob", "File glob filter, e.g. '*.java'")
+                .addStringProperty("output_mode", "'files_with_matches' (default) or 'content'")
+                .addBooleanProperty("case_insensitive", "Case insensitive search")
+                .required("pattern")
                 .build();
         return ToolSpecification.builder()
                 .name(getName())
                 .description(getDescription())
-                .parameters(params)
+                .parameters(parameters)
                 .build();
     }
 

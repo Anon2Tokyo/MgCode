@@ -14,7 +14,7 @@
 [DONE] F09 | terminal   | AnsiRenderer + SpinnerManager         | NA
 [DONE] F10 | terminal   | Repl主循环                            | NA
 [DONE] F11 | context    | SystemPromptBuilder                   | PASS
-[TODO] F12 | compact    | CompactService                        | NA
+[DONE] F12 | compact    | CompactService                        | PASS
 [TODO] F13 | commands   | SlashCommandHandler                   | NA
 [TODO] F14 | memory     | MemoryService（KAIROS）               | NA
 [TODO] F15 | cost       | CostTracker                           | NA

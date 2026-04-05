@@ -12,7 +12,8 @@ public class SystemPromptBuilder {
 
     private final AppConfig config;
     private String memoryIndex = null;   // KAIROS MEMORY.md content
-    private String skillsSection = null; // loaded skill prompt
+    private String skillsSection = null; // loaded skill prompt (legacy full inject)
+    private String skillIndex = null;    // lightweight index for progressive disclosure
 
     public SystemPromptBuilder(AppConfig config) {
         this.config = config;
@@ -28,6 +29,15 @@ public class SystemPromptBuilder {
         return this;
     }
 
+    /**
+     * Injects a lightweight skills index into the system prompt.
+     * Only name + description per skill — full prompts are loaded on demand via LoadSkillTool.
+     */
+    public SystemPromptBuilder withSkillIndex(String index) {
+        this.skillIndex = index;
+        return this;
+    }
+
     public String build() {
         StringBuilder sb = new StringBuilder();
         sb.append(introSection());
@@ -36,6 +46,7 @@ public class SystemPromptBuilder {
         sb.append(usingToolsSection());
         sb.append(toneSection());
         if (memoryIndex != null) sb.append(memorySection());
+        if (skillIndex != null) sb.append(skillIndexSection());
         if (skillsSection != null) sb.append(skillsSection);
         return sb.toString().trim();
     }
@@ -100,5 +111,14 @@ public class SystemPromptBuilder {
             # Memory (KAIROS)
             %s
             """.formatted(memoryIndex);
+    }
+
+    private String skillIndexSection() {
+        return """
+
+            # Available Skills
+            Use the load_skill tool to activate a skill before starting a skill-specific task.
+            %s
+            """.formatted(skillIndex);
     }
 }

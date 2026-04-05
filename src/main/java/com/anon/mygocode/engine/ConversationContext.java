@@ -72,4 +72,15 @@ public class ConversationContext {
         messages.clear();
         messages.addAll(newMessages);
     }
+
+    /**
+     * Appends a skill prompt to the system prompt (progressive disclosure).
+     * Called by LoadSkillTool or SlashCommandHandler when a skill is activated.
+     * AgentLoop sees the updated system prompt on the next LLM call.
+     */
+    public void activateSkill(String skillPrompt) {
+        if (skillPrompt != null && !skillPrompt.isBlank()) {
+            this.systemPrompt = this.systemPrompt + "\n\n" + skillPrompt;
+        }
+    }
 }

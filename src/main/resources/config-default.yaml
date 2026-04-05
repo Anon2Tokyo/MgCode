@@ -6,3 +6,14 @@ memory_dir: ~/.mygocode/memory
 session_dir: ~/.mygocode/sessions
 auto_compact: true
 compact_threshold_tokens: 100000
+
+# MCP servers (optional). Uncomment and fill in to enable.
+# Each entry launches a subprocess via STDIO transport.
+#
+# mcp_servers:
+#   - name: filesystem
+#     command: [npx, -y, "@modelcontextprotocol/server-filesystem", /tmp]
+#   - name: github
+#     command: [npx, -y, "@modelcontextprotocol/server-github"]
+#     env:
+#       GITHUB_PERSONAL_ACCESS_TOKEN: your-token-here

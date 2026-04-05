@@ -3,6 +3,8 @@ package com.anon.mygocode.config;
 import lombok.Builder;
 import lombok.Data;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Application configuration loaded from CLI args, environment variables, and YAML file.
@@ -35,4 +37,8 @@ public class AppConfig {
 
     @Builder.Default
     private int compactThresholdTokens = 100000;
+
+    /** MCP server connections (optional). Empty list disables MCP entirely. */
+    @Builder.Default
+    private List<McpServerConfig> mcpServers = new ArrayList<>();
 }

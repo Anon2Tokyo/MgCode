@@ -19,6 +19,7 @@ public class ConversationContext {
     private final List<ChatMessage> messages = new ArrayList<>();
     private final AppConfig config;
     private String systemPrompt;
+    private String sessionId = "default-session";
 
     public ConversationContext(AppConfig config, String systemPrompt) {
         this.config = config;
@@ -81,6 +82,16 @@ public class ConversationContext {
     public void activateSkill(String skillPrompt) {
         if (skillPrompt != null && !skillPrompt.isBlank()) {
             this.systemPrompt = this.systemPrompt + "\n\n" + skillPrompt;
+        }
+    }
+
+    public String getSessionId() {
+        return sessionId;
+    }
+
+    public void setSessionId(String sessionId) {
+        if (sessionId != null && !sessionId.isBlank()) {
+            this.sessionId = sessionId;
         }
     }
 }

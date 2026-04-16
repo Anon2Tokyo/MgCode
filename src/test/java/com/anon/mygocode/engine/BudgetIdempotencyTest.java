@@ -4,6 +4,7 @@ import com.anon.mygocode.budget.*;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 class BudgetIdempotencyTest {
 
@@ -66,5 +67,23 @@ class BudgetIdempotencyTest {
                 IllegalArgumentException.class,
                 () -> manager.recordActual(key, usage, "model", null)
         );
+    }
+
+    @Test
+    void recordActual_costIsAddedPerCallNotCumulativeTotal() {
+        BudgetManager manager = new DefaultBudgetManager(
+                BudgetPolicy.defaults(),
+                new InMemoryBudgetRepository(),
+                new InMemoryIdempotencyStore()
+        );
+        BudgetKey key = new BudgetKey("session-1", "task-1", "agent-1");
+        TokenUsage usage = new TokenUsage(100, 50, 0, 0);
+
+        manager.recordActual(key, usage, "claude-sonnet-4-6", "idem-1");
+        manager.recordActual(key, usage, "claude-sonnet-4-6", "idem-2");
+
+        BudgetSnapshot snapshot = manager.snapshot(key);
+        // Per call cost: 100*(3/1M) + 50*(15/1M) = 0.00105
+        assertThat(snapshot.actualCostUsd()).isCloseTo(0.00210, within(0.000001));
     }
 }

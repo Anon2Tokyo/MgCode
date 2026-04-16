@@ -1,8 +1,11 @@
 package com.anon.mygocode.budget;
 
 import com.anon.mygocode.cost.CostTracker;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Default in-memory budget manager:
@@ -10,9 +13,12 @@ import java.util.List;
  */
 public class DefaultBudgetManager implements BudgetManager {
 
+    private static final Logger log = LoggerFactory.getLogger(DefaultBudgetManager.class);
+
     private final BudgetPolicy policy;
     private final BudgetRepository repository;
     private final IdempotencyStore idempotencyStore;
+    private final ConcurrentHashMap<String, CircuitBreaker> circuitBreakers = new ConcurrentHashMap<>();
 
     public DefaultBudgetManager(BudgetPolicy policy,
                                 BudgetRepository repository,
@@ -26,6 +32,12 @@ public class DefaultBudgetManager implements BudgetManager {
     public BudgetCheckResult preflight(BudgetKey key, long estimatedInputTokens, long estimatedOutputTokens, String model) {
         if (!policy.enabled()) {
             return new BudgetCheckResult(BudgetDecision.ALLOW, 0, List.of(), null);
+        }
+        long now = System.currentTimeMillis();
+        CircuitBreaker breaker = circuitBreakerFor(key);
+        if (breaker != null && !breaker.allowRequest(now)) {
+            return new BudgetCheckResult(BudgetDecision.BLOCK, 0, List.of(),
+                    "circuit breaker open due to repeated budget exceed");
         }
 
         long estimatedTotal = Math.max(0, estimatedInputTokens) + Math.max(0, estimatedOutputTokens);
@@ -42,8 +54,14 @@ public class DefaultBudgetManager implements BudgetManager {
         boolean overAnyLimit = projectedTask > taskLimit
                 || projectedSession > sessionLimit
                 || projectedAgent > agentLimit;
+        if (overAnyLimit && breaker != null) {
+            breaker.onFailure(now);
+        }
         if (overAnyLimit && policy.hardLimit()) {
             return new BudgetCheckResult(BudgetDecision.BLOCK, 0, List.of(), "budget exceeded");
+        }
+        if (!overAnyLimit && breaker != null) {
+            breaker.onSuccess();
         }
 
         double maxRatio = Math.max(
@@ -64,9 +82,6 @@ public class DefaultBudgetManager implements BudgetManager {
     public void recordActual(BudgetKey key, TokenUsage usage, String model, String idempotencyKey) {
         if (!policy.enabled()) {
             return;
-        }
-        if (idempotencyKey == null || idempotencyKey.isBlank()) {
-            throw new IllegalArgumentException("idempotencyKey must not be blank");
         }
         if (!idempotencyStore.markIfAbsent(idempotencyKey)) {
             return;
@@ -122,5 +137,28 @@ public class DefaultBudgetManager implements BudgetManager {
         CostTracker tracker = new CostTracker();
         tracker.addUsage(model, costUsage, 0);
         return tracker.getTotalCostUsd();
+    }
+
+    private CircuitBreaker circuitBreakerFor(BudgetKey key) {
+        if (!policy.circuitBreakerEnabled()) {
+            return null;
+        }
+        String breakerKey = buildCircuitBreakerKey(key);
+        return circuitBreakers.computeIfAbsent(
+                breakerKey,
+                ignored -> new CircuitBreaker(
+                        policy.circuitBreakerFailureThreshold(),
+                        policy.circuitBreakerResetTimeoutMs(),
+                        policy.circuitBreakerHalfOpenRequests()
+                )
+        );
+    }
+
+    private String buildCircuitBreakerKey(BudgetKey key) {
+        return switch (policy.circuitBreakerKeyScope()) {
+            case SESSION -> "session:" + key.sessionId();
+            case TASK -> "task:" + key.taskId();
+            case AGENT -> "agent:" + key.agentId();
+        };
     }
 }

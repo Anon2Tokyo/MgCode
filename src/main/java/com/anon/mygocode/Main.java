@@ -1,5 +1,10 @@
 package com.anon.mygocode;
 
+import com.anon.mygocode.budget.BudgetManager;
+import com.anon.mygocode.budget.BudgetPolicy;
+import com.anon.mygocode.budget.DefaultBudgetManager;
+import com.anon.mygocode.budget.InMemoryBudgetRepository;
+import com.anon.mygocode.budget.InMemoryIdempotencyStore;
 import com.anon.mygocode.cli.CliOptions;
 import com.anon.mygocode.config.AppConfig;
 import com.anon.mygocode.config.ConfigLoader;
@@ -125,9 +130,15 @@ public class Main implements Runnable {
             System.exit(1);
             return;
         }
+        ctx.setSessionId(session.getSessionId());
 
         // 4. Create AgentLoop
-        AgentLoop loop = new AgentLoop(llmClient, registry, permissions);
+        BudgetManager budgetManager = new DefaultBudgetManager(
+                BudgetPolicy.defaults(),
+                new InMemoryBudgetRepository(),
+                new InMemoryIdempotencyStore()
+        );
+        AgentLoop loop = new AgentLoop(llmClient, registry, permissions, budgetManager);
 
         // 5. Start REPL
         try {

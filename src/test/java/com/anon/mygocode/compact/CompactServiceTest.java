@@ -1,6 +1,8 @@
 package com.anon.mygocode.compact;
 
+import com.anon.mygocode.budget.TokenUsage;
 import com.anon.mygocode.llm.LLMClient;
+import com.anon.mygocode.llm.LlmCallResult;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.UserMessage;
@@ -48,7 +50,12 @@ class CompactServiceTest {
         doAnswer(inv -> {
             Consumer<String> cb = inv.getArgument(2);
             cb.accept("summary text");
-            return AiMessage.from("summary text");
+            return new LlmCallResult(
+                    AiMessage.from("summary text"),
+                    TokenUsage.of(10, 10),
+                    10,
+                    "req-1"
+            );
         }).when(llmClient).streamGenerate(any(), any(), any());
 
         List<ChatMessage> msgs = new ArrayList<>();

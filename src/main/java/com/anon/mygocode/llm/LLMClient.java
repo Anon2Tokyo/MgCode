@@ -1,9 +1,7 @@
 package com.anon.mygocode.llm;
 
 import dev.langchain4j.data.message.ChatMessage;
-import dev.langchain4j.model.output.Response;
 import dev.langchain4j.agent.tool.ToolSpecification;
-import dev.langchain4j.data.message.AiMessage;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -23,7 +21,7 @@ public interface LLMClient {
      * @param onToken     callback called for each streamed token
      * @return complete AI message (text + tool execution requests)
      */
-    AiMessage streamGenerate(
+    LlmCallResult streamGenerate(
             List<ChatMessage> messages,
             List<ToolSpecification> tools,
             Consumer<String> onToken
@@ -33,4 +31,6 @@ public interface LLMClient {
      * Returns the model name being used.
      */
     String getModelName();
+
+    String getProviderName();
 }

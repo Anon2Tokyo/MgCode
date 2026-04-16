@@ -68,7 +68,7 @@ class BudgetConcurrencyTest {
     @Test
     void preflight_and_recordActual_concurrentAccessIsSafe() throws InterruptedException {
         BudgetManager manager = new DefaultBudgetManager(
-                new BudgetPolicy(true, true, 0.8, 0.8, 5_000, 1000, 1000, 1000),
+                new BudgetPolicy(true, true, 0.8, 0.8, 5_000, 1000, 1000, 1000, true, CircuitBreakerKeyScope.SESSION, 5, 300_000, 3),
                 new InMemoryBudgetRepository(),
                 new InMemoryIdempotencyStore()
         );

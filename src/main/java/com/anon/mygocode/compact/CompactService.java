@@ -68,8 +68,14 @@ public class CompactService {
         summaryRequest.add(UserMessage.from(buildSummaryPrompt(messages)));
         try {
             StringBuilder sb = new StringBuilder();
-            llmClient.streamGenerate(summaryRequest, List.of(), sb::append);
-            return sb.toString();
+            var result = llmClient.streamGenerate(summaryRequest, List.of(), sb::append);
+            if (sb.length() > 0) {
+                return sb.toString();
+            }
+            if (result != null && result.aiMessage() != null && result.aiMessage().text() != null) {
+                return result.aiMessage().text();
+            }
+            return "(summary unavailable: empty LLM response)";
         } catch (Exception e) {
             return "(summary unavailable: " + e.getMessage() + ")";
         }

@@ -6,7 +6,7 @@ import java.util.Map;
 /**
  * Tracks token usage and API cost across model calls.
  *
- * Pricing (per 1M tokens, USD) — matches cost_tracker.py.
+ * Pricing (per 1M tokens, USD)
  */
 public class CostTracker {
 

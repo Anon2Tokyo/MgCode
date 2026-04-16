@@ -17,4 +17,8 @@ public interface BudgetManager {
     );
 
     BudgetSnapshot snapshot(BudgetKey key);
+
+    BudgetSnapshot snapshotBySession(String sessionId);
+
+    BudgetMetricsSnapshot metrics();
 }

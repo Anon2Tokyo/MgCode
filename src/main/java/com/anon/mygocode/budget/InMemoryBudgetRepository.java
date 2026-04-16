@@ -21,4 +21,32 @@ public class InMemoryBudgetRepository implements BudgetRepository {
                 state.getEstimatedCostUsd(), state.getActualCostUsd()
         );
     }
+
+    @Override
+    public BudgetSnapshot snapshotBySession(String sessionId, BudgetPolicy policy) {
+        long taskUsed = 0;
+        long sessionUsed = 0;
+        long agentUsed = 0;
+        double estimated = 0.0;
+        double actual = 0.0;
+
+        for (var entry : states.entrySet()) {
+            BudgetKey key = entry.getKey();
+            if (sessionId == null || sessionId.equals(key.sessionId())) {
+                BudgetState s = entry.getValue();
+                taskUsed += s.getTaskUsedTokens();
+                sessionUsed += s.getSessionUsedTokens();
+                agentUsed += s.getAgentUsedTokens();
+                estimated += s.getEstimatedCostUsd();
+                actual += s.getActualCostUsd();
+            }
+        }
+
+        return new BudgetSnapshot(
+                taskUsed, policy.defaultTaskBudgetTokens(),
+                sessionUsed, policy.defaultSessionBudgetTokens(),
+                agentUsed, policy.defaultAgentBudgetTokens(),
+                estimated, actual
+        );
+    }
 }

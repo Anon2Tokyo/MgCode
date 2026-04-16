@@ -2,8 +2,9 @@ package com.anon.mygocode;
 
 import com.anon.mygocode.budget.BudgetManager;
 import com.anon.mygocode.budget.BudgetPolicy;
+import com.anon.mygocode.budget.CircuitBreakerKeyScope;
 import com.anon.mygocode.budget.DefaultBudgetManager;
-import com.anon.mygocode.budget.InMemoryBudgetRepository;
+import com.anon.mygocode.budget.FileBudgetRepository;
 import com.anon.mygocode.budget.InMemoryIdempotencyStore;
 import com.anon.mygocode.cli.CliOptions;
 import com.anon.mygocode.config.AppConfig;
@@ -28,6 +29,7 @@ import picocli.CommandLine;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Locale;
 
 /**
  * mygo-code — Java AI Agent CLI
@@ -133,16 +135,32 @@ public class Main implements Runnable {
         ctx.setSessionId(session.getSessionId());
 
         // 4. Create AgentLoop
+        CircuitBreakerKeyScope breakerScope = parseBreakerScope(config.getBudgetCircuitBreakerKeyScope());
+        BudgetPolicy budgetPolicy = new BudgetPolicy(
+                config.isBudgetEnabled(),
+                config.isBudgetHardLimit(),
+                config.getBudgetWarningThreshold(),
+                config.getBudgetBackpressureThreshold(),
+                config.getBudgetMaxBackpressureDelayMs(),
+                config.getTaskBudgetTokens(),
+                config.getSessionBudgetTokens(),
+                config.getAgentBudgetTokens(),
+                config.isBudgetCircuitBreakerEnabled(),
+                breakerScope,
+                config.getBudgetCircuitBreakerFailureThreshold(),
+                config.getBudgetCircuitBreakerResetTimeoutMs(),
+                config.getBudgetCircuitBreakerHalfOpenRequests()
+        );
         BudgetManager budgetManager = new DefaultBudgetManager(
-                BudgetPolicy.defaults(),
-                new InMemoryBudgetRepository(),
+                budgetPolicy,
+                new FileBudgetRepository(session.getSessionDir().resolve("budget-state.json")),
                 new InMemoryIdempotencyStore()
         );
         AgentLoop loop = new AgentLoop(llmClient, registry, permissions, budgetManager);
 
         // 5. Start REPL
         try {
-            new Repl(loop, ctx, permissions, registry, config, session, memory).start();
+            new Repl(loop, ctx, permissions, registry, config, session, memory, budgetManager).start();
         } catch (IOException e) {
             renderer.printError("REPL error: " + e.getMessage());
             System.exit(1);
@@ -160,5 +178,16 @@ public class Main implements Runnable {
     public static void main(String[] args) {
         int exitCode = new CommandLine(new Main()).execute(args);
         System.exit(exitCode);
+    }
+
+    private CircuitBreakerKeyScope parseBreakerScope(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return CircuitBreakerKeyScope.SESSION;
+        }
+        try {
+            return CircuitBreakerKeyScope.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return CircuitBreakerKeyScope.SESSION;
+        }
     }
 }

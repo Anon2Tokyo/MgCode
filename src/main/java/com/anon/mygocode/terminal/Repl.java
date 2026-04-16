@@ -1,5 +1,8 @@
 package com.anon.mygocode.terminal;
 
+import com.anon.mygocode.budget.BudgetManager;
+import com.anon.mygocode.budget.BudgetMetricsSnapshot;
+import com.anon.mygocode.budget.BudgetSnapshot;
 import com.anon.mygocode.config.AppConfig;
 import com.anon.mygocode.engine.AgentEventListener;
 import com.anon.mygocode.engine.AgentLoop;
@@ -14,7 +17,6 @@ import org.jline.reader.History;
 import org.jline.reader.LineReader;
 import org.jline.reader.LineReaderBuilder;
 import org.jline.reader.UserInterruptException;
-import org.jline.reader.impl.DefaultHighlighter;
 import org.jline.reader.impl.history.DefaultHistory;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
@@ -24,9 +26,6 @@ import java.nio.file.Paths;
 
 /**
  * Interactive REPL (Read-Eval-Print Loop) for mygo-code.
- *
- * Uses JLine3 for line editing, persistent history, and Ctrl+C/D handling.
- * Routes user input to either AgentLoop (normal queries) or slash commands.
  */
 public class Repl {
 
@@ -38,6 +37,7 @@ public class Repl {
     private final SessionStore session;
     private final AnsiRenderer renderer;
     private final MemoryService memoryService;
+    private final BudgetManager budgetManager;
 
     public Repl(
             AgentLoop loop,
@@ -46,7 +46,8 @@ public class Repl {
             ToolRegistry registry,
             AppConfig config,
             SessionStore session,
-            MemoryService memoryService) {
+            MemoryService memoryService,
+            BudgetManager budgetManager) {
         this.loop = loop;
         this.ctx = ctx;
         this.permissions = permissions;
@@ -55,16 +56,11 @@ public class Repl {
         this.session = session;
         this.renderer = new AnsiRenderer();
         this.memoryService = memoryService;
+        this.budgetManager = budgetManager;
     }
 
-    /**
-     * Starts the interactive REPL. Blocks until the user exits.
-     */
     public void start() throws IOException {
-        Terminal terminal = TerminalBuilder.builder()
-                .system(true)
-                .build();
-
+        Terminal terminal = TerminalBuilder.builder().system(true).build();
         History history = new DefaultHistory();
 
         LineReader reader = LineReaderBuilder.builder()
@@ -81,12 +77,10 @@ public class Repl {
             try {
                 line = reader.readLine(buildPrompt());
             } catch (UserInterruptException e) {
-                // Ctrl+C: abort current operation or show hint
                 loop.abort();
                 renderer.printSystem("^C (type /exit to quit)");
                 continue;
             } catch (EndOfFileException e) {
-                // Ctrl+D: exit gracefully
                 break;
             }
 
@@ -108,10 +102,6 @@ public class Repl {
         renderer.printSystem("\nGoodbye!");
     }
 
-    // -------------------------------------------------------------------------
-    // Slash command handler
-    // -------------------------------------------------------------------------
-
     private void handleSlashCommand(String line) {
         String[] parts = line.split("\\s+", 2);
         String command = parts[0].toLowerCase();
@@ -128,16 +118,12 @@ public class Repl {
             case "/model" -> renderer.printSystem("Model: " + config.getModel());
             case "/remember" -> handleRemember(args);
             case "/memory" -> handleMemory();
+            case "/budget" -> printBudgetStatus();
             default -> renderer.printError("Unknown command: " + command + " (type /help for commands)");
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Agent message handler
-    // -------------------------------------------------------------------------
-
     private void handleUserMessage(String userInput) {
-        // Add user message to context and session
         UserMessage userMsg = UserMessage.from(userInput);
         ctx.addMessage(userMsg);
         try {
@@ -146,7 +132,6 @@ public class Repl {
             renderer.printError("Failed to save message: " + e.getMessage());
         }
 
-        // Create event listener that connects AgentLoop events to AnsiRenderer
         AgentEventListener listener = new AgentEventListener() {
             @Override
             public void onToken(String token) {
@@ -181,7 +166,6 @@ public class Repl {
             }
         };
 
-        // Run the agent loop (blocks until model stops calling tools)
         try (SpinnerManager spinner = new SpinnerManager("Thinking...")) {
             loop.run(ctx, new AgentEventListener() {
                 private boolean spinnerStopped = false;
@@ -231,7 +215,6 @@ public class Repl {
             renderer.printError("Agent error: " + e.getMessage());
         }
 
-        // Save AI response to session
         if (!ctx.getMessages().isEmpty()) {
             var lastMsg = ctx.getMessages().get(ctx.getMessages().size() - 1);
             try {
@@ -242,17 +225,13 @@ public class Repl {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // UI helpers
-    // -------------------------------------------------------------------------
-
     private String buildPrompt() {
         return AnsiRenderer.GREEN + AnsiRenderer.BOLD + "> " + AnsiRenderer.RESET;
     }
 
     private void printWelcomeBanner() {
         renderer.printSystem(AnsiRenderer.CYAN + AnsiRenderer.BOLD +
-                "mygo-code" + AnsiRenderer.RESET + " — AI coding assistant");
+                "mygo-code" + AnsiRenderer.RESET + " - AI coding assistant");
         renderer.printSystem("Model: " + config.getModel() +
                 " | Session: " + session.getSessionId().substring(0, 8));
         renderer.printSystem("Type /help for commands, /exit to quit.");
@@ -261,21 +240,25 @@ public class Repl {
 
     private void printHelp() {
         renderer.printSystem(AnsiRenderer.BOLD + "Available commands:" + AnsiRenderer.RESET);
-        renderer.printSystem("  /help      — show this help");
-        renderer.printSystem("  /clear     — clear conversation history");
-        renderer.printSystem("  /status    — show session status");
-        renderer.printSystem("  /session   — show session details");
-        renderer.printSystem("  /model     — show current model");
-        renderer.printSystem("  /remember  — save a note to daily log");
-        renderer.printSystem("  /memory    — show memory index");
-        renderer.printSystem("  /exit      — exit mygo-code");
-        renderer.printSystem("  /quit      — exit mygo-code");
+        renderer.printSystem("  /help      - show this help");
+        renderer.printSystem("  /clear     - clear conversation history");
+        renderer.printSystem("  /status    - show session status");
+        renderer.printSystem("  /session   - show session details");
+        renderer.printSystem("  /model     - show current model");
+        renderer.printSystem("  /memory    - show memory index");
+        renderer.printSystem("  /remember  - save a note to daily log");
+        renderer.printSystem("  /budget    - show budget snapshot and metrics");
+        renderer.printSystem("  /exit      - exit mygo-code");
+        renderer.printSystem("  /quit      - exit mygo-code");
     }
 
     private void printStatus() {
         renderer.printSystem("Messages: " + ctx.getMessageCount());
         renderer.printSystem("Tools:    " + registry.getAllTools().size() + " registered");
         renderer.printSystem("Session:  " + session.getSessionId().substring(0, 8));
+        BudgetSnapshot snapshot = budgetManager.snapshotBySession(session.getSessionId());
+        renderer.printSystem(String.format("Budget:   %d / %d tokens",
+                snapshot.sessionUsedTokens(), snapshot.sessionLimitTokens()));
     }
 
     private void printSessionInfo() {
@@ -312,6 +295,42 @@ public class Repl {
             renderer.printSystem(index);
         } catch (Exception e) {
             renderer.printError("Failed to load memory: " + e.getMessage());
+        }
+    }
+
+    private void printBudgetStatus() {
+        try {
+            String sessionId = session.getSessionId();
+            BudgetSnapshot snapshot = budgetManager.snapshotBySession(sessionId);
+            BudgetMetricsSnapshot metrics = budgetManager.metrics();
+
+            renderer.printSystem(AnsiRenderer.BOLD + "Budget Snapshot" + AnsiRenderer.RESET);
+            renderer.printSystem(String.format("Session used: %d / %d tokens",
+                    snapshot.sessionUsedTokens(), snapshot.sessionLimitTokens()));
+            renderer.printSystem(String.format("Task used:    %d / %d tokens",
+                    snapshot.taskUsedTokens(), snapshot.taskLimitTokens()));
+            renderer.printSystem(String.format("Agent used:   %d / %d tokens",
+                    snapshot.agentUsedTokens(), snapshot.agentLimitTokens()));
+            renderer.printSystem(String.format("Cost(actual): $%.6f", snapshot.actualCostUsd()));
+
+            renderer.printSystem(AnsiRenderer.BOLD + "Budget Metrics" + AnsiRenderer.RESET);
+            renderer.printSystem(String.format(
+                    "preflight=%d exceeded=%d blocks=%d delays=%d circuit_open=%d",
+                    metrics.preflightRequests(),
+                    metrics.budgetExceededTotal(),
+                    metrics.blockDecisionsTotal(),
+                    metrics.delayDecisionsTotal(),
+                    metrics.circuitOpenRejectionsTotal()
+            ));
+            renderer.printSystem(String.format(
+                    "delay(samples=%d total_ms=%d max_ms=%d) exceeded_rate=%.2f%%",
+                    metrics.backpressureDelaySamples(),
+                    metrics.backpressureDelayTotalMs(),
+                    metrics.backpressureDelayMaxMs(),
+                    metrics.exceededRate() * 100.0
+            ));
+        } catch (Exception e) {
+            renderer.printError("Failed to read budget status: " + e.getMessage());
         }
     }
 }

@@ -35,6 +35,22 @@ public class BudgetState {
         return actualCostUsd.sum();
     }
 
+    public static BudgetState restored(long taskTokens,
+                                       long sessionTokens,
+                                       long agentTokens,
+                                       double estimatedCostUsd,
+                                       double actualCostUsd) {
+        BudgetState state = new BudgetState();
+        if (taskTokens > 0 || sessionTokens > 0 || agentTokens > 0 || estimatedCostUsd > 0 || actualCostUsd > 0) {
+            state.taskUsedTokens.addAndGet(Math.max(0, taskTokens));
+            state.sessionUsedTokens.addAndGet(Math.max(0, sessionTokens));
+            state.agentUsedTokens.addAndGet(Math.max(0, agentTokens));
+            state.estimatedCostUsd.add(Math.max(0.0, estimatedCostUsd));
+            state.actualCostUsd.add(Math.max(0.0, actualCostUsd));
+        }
+        return state;
+    }
+
     /**
      * Atomically add token usage and cost to all scopes.
      *

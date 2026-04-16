@@ -18,6 +18,7 @@ public class DefaultBudgetManager implements BudgetManager {
     private final BudgetPolicy policy;
     private final BudgetRepository repository;
     private final IdempotencyStore idempotencyStore;
+    private final BudgetMetrics metrics = new BudgetMetrics();
     private final ConcurrentHashMap<String, CircuitBreaker> circuitBreakers = new ConcurrentHashMap<>();
 
     public DefaultBudgetManager(BudgetPolicy policy,
@@ -31,13 +32,18 @@ public class DefaultBudgetManager implements BudgetManager {
     @Override
     public BudgetCheckResult preflight(BudgetKey key, long estimatedInputTokens, long estimatedOutputTokens, String model) {
         if (!policy.enabled()) {
-            return new BudgetCheckResult(BudgetDecision.ALLOW, 0, List.of(), null);
+            BudgetCheckResult result = new BudgetCheckResult(BudgetDecision.ALLOW, 0, List.of(), null);
+            metrics.onPreflight(result.decision(), result.delayMs(), result.reason());
+            return result;
         }
         long now = System.currentTimeMillis();
         CircuitBreaker breaker = circuitBreakerFor(key);
         if (breaker != null && !breaker.allowRequest(now)) {
-            return new BudgetCheckResult(BudgetDecision.BLOCK, 0, List.of(),
+            BudgetCheckResult result = new BudgetCheckResult(BudgetDecision.BLOCK, 0, List.of(),
                     "circuit breaker open due to repeated budget exceed");
+            metrics.onPreflight(result.decision(), result.delayMs(), result.reason());
+            maybeLogAlerts();
+            return result;
         }
 
         long estimatedTotal = Math.max(0, estimatedInputTokens) + Math.max(0, estimatedOutputTokens);
@@ -58,7 +64,10 @@ public class DefaultBudgetManager implements BudgetManager {
             breaker.onFailure(now);
         }
         if (overAnyLimit && policy.hardLimit()) {
-            return new BudgetCheckResult(BudgetDecision.BLOCK, 0, List.of(), "budget exceeded");
+            BudgetCheckResult result = new BudgetCheckResult(BudgetDecision.BLOCK, 0, List.of(), "budget exceeded");
+            metrics.onPreflight(result.decision(), result.delayMs(), result.reason());
+            maybeLogAlerts();
+            return result;
         }
         if (!overAnyLimit && breaker != null) {
             breaker.onSuccess();
@@ -70,12 +79,21 @@ public class DefaultBudgetManager implements BudgetManager {
 
         if (maxRatio >= policy.backpressureThreshold()) {
             long delayMs = calculateBackpressureDelay(maxRatio, policy.maxBackpressureDelayMs());
-            return new BudgetCheckResult(BudgetDecision.DELAY, delayMs, List.of("high budget pressure"), null);
+            BudgetCheckResult result = new BudgetCheckResult(BudgetDecision.DELAY, delayMs, List.of("high budget pressure"), null);
+            metrics.onPreflight(result.decision(), result.delayMs(), result.reason());
+            maybeLogAlerts();
+            return result;
         }
         if (maxRatio >= policy.warningThreshold()) {
-            return new BudgetCheckResult(BudgetDecision.WARN, 0, List.of("approaching budget limit"), null);
+            BudgetCheckResult result = new BudgetCheckResult(BudgetDecision.WARN, 0, List.of("approaching budget limit"), null);
+            metrics.onPreflight(result.decision(), result.delayMs(), result.reason());
+            maybeLogAlerts();
+            return result;
         }
-        return new BudgetCheckResult(BudgetDecision.ALLOW, 0, List.of(), null);
+        BudgetCheckResult result = new BudgetCheckResult(BudgetDecision.ALLOW, 0, List.of(), null);
+        metrics.onPreflight(result.decision(), result.delayMs(), result.reason());
+        maybeLogAlerts();
+        return result;
     }
 
     @Override
@@ -92,11 +110,23 @@ public class DefaultBudgetManager implements BudgetManager {
         BudgetState state = repository.getOrCreate(key);
         // AtomicLong.addAndGet() is thread-safe, no synchronization needed
         state.addActual(total, total, total, deltaCost);
+        repository.save(key, state);
+        metrics.onRecord(total, deltaCost);
     }
 
     @Override
     public BudgetSnapshot snapshot(BudgetKey key) {
         return repository.snapshot(key, policy);
+    }
+
+    @Override
+    public BudgetSnapshot snapshotBySession(String sessionId) {
+        return repository.snapshotBySession(sessionId, policy);
+    }
+
+    @Override
+    public BudgetMetricsSnapshot metrics() {
+        return metrics.snapshot();
     }
 
     /**
@@ -160,5 +190,15 @@ public class DefaultBudgetManager implements BudgetManager {
             case TASK -> "task:" + key.taskId();
             case AGENT -> "agent:" + key.agentId();
         };
+    }
+
+    private void maybeLogAlerts() {
+        if (metrics.shouldAlertExceededRate()) {
+            BudgetMetricsSnapshot s = metrics.snapshot();
+            log.warn("Budget alert: exceeded_rate={} exceeded_total={} requests={}",
+                    String.format("%.4f", s.exceededRate()),
+                    s.budgetExceededTotal(),
+                    s.preflightRequests());
+        }
     }
 }

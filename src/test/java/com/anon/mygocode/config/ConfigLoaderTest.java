@@ -3,6 +3,8 @@ package com.anon.mygocode.config;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,5 +56,50 @@ class ConfigLoaderTest {
     void load_cliMaxTokens_appliedCorrectly() {
         AppConfig config = loader.load(null, null, null, 4096);
         assertThat(config.getMaxTokens()).isEqualTo(4096);
+    }
+
+    @Test
+    void load_readsBudgetConfigFromProjectYaml(@TempDir Path tempDir) throws IOException {
+        Path yaml = tempDir.resolve(".mygocode.yaml");
+        Files.writeString(yaml, String.join("\n",
+                "budget_enabled: true",
+                "budget_hard_limit: true",
+                "task_budget_tokens: 1234",
+                "session_budget_tokens: 5678",
+                "agent_budget_tokens: 4321",
+                "budget_warning_threshold: 0.75",
+                "budget_backpressure_threshold: 0.85",
+                "budget_max_backpressure_delay_ms: 2222",
+                "budget_circuit_breaker_enabled: true",
+                "budget_circuit_breaker_key_scope: TASK",
+                "budget_circuit_breaker_failure_threshold: 9",
+                "budget_circuit_breaker_reset_timeout_ms: 9999",
+                "budget_circuit_breaker_half_open_requests: 4",
+                ""
+        ));
+
+        String origDir = System.getProperty("user.dir");
+        String origHome = System.getProperty("user.home");
+        System.setProperty("user.dir", tempDir.toString());
+        System.setProperty("user.home", tempDir.toString());
+        try {
+            AppConfig config = loader.load(null, null, null, null);
+            assertThat(config.isBudgetEnabled()).isTrue();
+            assertThat(config.isBudgetHardLimit()).isTrue();
+            assertThat(config.getTaskBudgetTokens()).isEqualTo(1234);
+            assertThat(config.getSessionBudgetTokens()).isEqualTo(5678);
+            assertThat(config.getAgentBudgetTokens()).isEqualTo(4321);
+            assertThat(config.getBudgetWarningThreshold()).isEqualTo(0.75);
+            assertThat(config.getBudgetBackpressureThreshold()).isEqualTo(0.85);
+            assertThat(config.getBudgetMaxBackpressureDelayMs()).isEqualTo(2222);
+            assertThat(config.isBudgetCircuitBreakerEnabled()).isTrue();
+            assertThat(config.getBudgetCircuitBreakerKeyScope()).isEqualTo("TASK");
+            assertThat(config.getBudgetCircuitBreakerFailureThreshold()).isEqualTo(9);
+            assertThat(config.getBudgetCircuitBreakerResetTimeoutMs()).isEqualTo(9999);
+            assertThat(config.getBudgetCircuitBreakerHalfOpenRequests()).isEqualTo(4);
+        } finally {
+            System.setProperty("user.dir", origDir);
+            System.setProperty("user.home", origHome);
+        }
     }
 }

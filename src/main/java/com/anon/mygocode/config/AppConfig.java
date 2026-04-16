@@ -38,6 +38,45 @@ public class AppConfig {
     @Builder.Default
     private int compactThresholdTokens = 100000;
 
+    @Builder.Default
+    private boolean budgetEnabled = true;
+
+    @Builder.Default
+    private boolean budgetHardLimit = false;
+
+    @Builder.Default
+    private long taskBudgetTokens = 10_000;
+
+    @Builder.Default
+    private long sessionBudgetTokens = 50_000;
+
+    @Builder.Default
+    private long agentBudgetTokens = 10_000;
+
+    @Builder.Default
+    private double budgetWarningThreshold = 0.8;
+
+    @Builder.Default
+    private double budgetBackpressureThreshold = 0.8;
+
+    @Builder.Default
+    private int budgetMaxBackpressureDelayMs = 5_000;
+
+    @Builder.Default
+    private boolean budgetCircuitBreakerEnabled = true;
+
+    @Builder.Default
+    private String budgetCircuitBreakerKeyScope = "SESSION";
+
+    @Builder.Default
+    private int budgetCircuitBreakerFailureThreshold = 5;
+
+    @Builder.Default
+    private long budgetCircuitBreakerResetTimeoutMs = 300_000;
+
+    @Builder.Default
+    private int budgetCircuitBreakerHalfOpenRequests = 3;
+
     /** MCP server connections (optional). Empty list disables MCP entirely. */
     @Builder.Default
     private List<McpServerConfig> mcpServers = new ArrayList<>();

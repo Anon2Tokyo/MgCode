@@ -80,14 +80,102 @@ public class ConfigLoader {
         if (!Files.exists(configPath)) return;
         try {
             Map<String, Object> yaml = YAML_MAPPER.readValue(configPath.toFile(), Map.class);
-            if (yaml.containsKey("provider"))   builder.provider((String) yaml.get("provider"));
-            if (yaml.containsKey("api_key"))    builder.apiKey((String) yaml.get("api_key"));
-            if (yaml.containsKey("model"))      builder.model((String) yaml.get("model"));
-            if (yaml.containsKey("base_url"))   builder.baseUrl((String) yaml.get("base_url"));
-            if (yaml.containsKey("max_tokens")) builder.maxTokens((Integer) yaml.get("max_tokens"));
+            if (yaml.containsKey("provider"))   builder.provider(asString(yaml.get("provider")));
+            if (yaml.containsKey("api_key"))    builder.apiKey(asString(yaml.get("api_key")));
+            if (yaml.containsKey("model"))      builder.model(asString(yaml.get("model")));
+            if (yaml.containsKey("base_url"))   builder.baseUrl(asString(yaml.get("base_url")));
+            if (yaml.containsKey("max_tokens")) builder.maxTokens(asInt(yaml.get("max_tokens"), 8192));
+
+            if (yaml.containsKey("memory_dir")) builder.memoryDir(expandPath(asString(yaml.get("memory_dir"))));
+            if (yaml.containsKey("session_dir")) builder.sessionDir(expandPath(asString(yaml.get("session_dir"))));
+            if (yaml.containsKey("auto_compact")) builder.autoCompact(asBoolean(yaml.get("auto_compact"), true));
+            if (yaml.containsKey("compact_threshold_tokens")) {
+                builder.compactThresholdTokens(asInt(yaml.get("compact_threshold_tokens"), 100000));
+            }
+
+            if (yaml.containsKey("budget_enabled")) builder.budgetEnabled(asBoolean(yaml.get("budget_enabled"), true));
+            if (yaml.containsKey("budget_hard_limit")) builder.budgetHardLimit(asBoolean(yaml.get("budget_hard_limit"), false));
+            if (yaml.containsKey("task_budget_tokens")) builder.taskBudgetTokens(asLong(yaml.get("task_budget_tokens"), 10_000));
+            if (yaml.containsKey("session_budget_tokens")) builder.sessionBudgetTokens(asLong(yaml.get("session_budget_tokens"), 50_000));
+            if (yaml.containsKey("agent_budget_tokens")) builder.agentBudgetTokens(asLong(yaml.get("agent_budget_tokens"), 10_000));
+            if (yaml.containsKey("budget_warning_threshold")) {
+                builder.budgetWarningThreshold(asDouble(yaml.get("budget_warning_threshold"), 0.8));
+            }
+            if (yaml.containsKey("budget_backpressure_threshold")) {
+                builder.budgetBackpressureThreshold(asDouble(yaml.get("budget_backpressure_threshold"), 0.8));
+            }
+            if (yaml.containsKey("budget_max_backpressure_delay_ms")) {
+                builder.budgetMaxBackpressureDelayMs(asInt(yaml.get("budget_max_backpressure_delay_ms"), 5_000));
+            }
+            if (yaml.containsKey("budget_circuit_breaker_enabled")) {
+                builder.budgetCircuitBreakerEnabled(asBoolean(yaml.get("budget_circuit_breaker_enabled"), true));
+            }
+            if (yaml.containsKey("budget_circuit_breaker_key_scope")) {
+                builder.budgetCircuitBreakerKeyScope(asString(yaml.get("budget_circuit_breaker_key_scope")));
+            }
+            if (yaml.containsKey("budget_circuit_breaker_failure_threshold")) {
+                builder.budgetCircuitBreakerFailureThreshold(
+                        asInt(yaml.get("budget_circuit_breaker_failure_threshold"), 5));
+            }
+            if (yaml.containsKey("budget_circuit_breaker_reset_timeout_ms")) {
+                builder.budgetCircuitBreakerResetTimeoutMs(
+                        asLong(yaml.get("budget_circuit_breaker_reset_timeout_ms"), 300_000));
+            }
+            if (yaml.containsKey("budget_circuit_breaker_half_open_requests")) {
+                builder.budgetCircuitBreakerHalfOpenRequests(
+                        asInt(yaml.get("budget_circuit_breaker_half_open_requests"), 3));
+            }
         } catch (IOException e) {
             System.err.println("Warning: failed to read config file " + configPath + ": " + e.getMessage());
         }
+    }
+
+    private String asString(Object value) {
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private int asInt(Object value, int defaultValue) {
+        if (value == null) return defaultValue;
+        if (value instanceof Number n) return n.intValue();
+        try {
+            return Integer.parseInt(String.valueOf(value).trim());
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
+    }
+
+    private long asLong(Object value, long defaultValue) {
+        if (value == null) return defaultValue;
+        if (value instanceof Number n) return n.longValue();
+        try {
+            return Long.parseLong(String.valueOf(value).trim());
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
+    }
+
+    private double asDouble(Object value, double defaultValue) {
+        if (value == null) return defaultValue;
+        if (value instanceof Number n) return n.doubleValue();
+        try {
+            return Double.parseDouble(String.valueOf(value).trim());
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
+    }
+
+    private boolean asBoolean(Object value, boolean defaultValue) {
+        if (value == null) return defaultValue;
+        if (value instanceof Boolean b) return b;
+        return Boolean.parseBoolean(String.valueOf(value).trim());
+    }
+
+    private Path expandPath(String path) {
+        if (path == null || path.isBlank()) {
+            return null;
+        }
+        String expanded = path.replace("~", System.getProperty("user.home"));
+        return Path.of(expanded);
     }
 
     private Path globalConfigPath() {

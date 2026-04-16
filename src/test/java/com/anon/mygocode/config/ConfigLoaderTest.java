@@ -75,6 +75,20 @@ class ConfigLoaderTest {
                 "budget_circuit_breaker_failure_threshold: 9",
                 "budget_circuit_breaker_reset_timeout_ms: 9999",
                 "budget_circuit_breaker_half_open_requests: 4",
+                "pricing:",
+                "  defaults:",
+                "    combined_per_1k: 0.005",
+                "    input_per_1k: 0.004",
+                "    output_per_1k: 0.016",
+                "  models:",
+                "    openai:",
+                "      gpt-4o-mini:",
+                "        input_per_1k: 0.00015",
+                "        output_per_1k: 0.0006",
+                "    deepseek:",
+                "      deepseek-chat:",
+                "        input_per_1k: 0.00027",
+                "        output_per_1k: 0.0011",
                 ""
         ));
 
@@ -97,6 +111,14 @@ class ConfigLoaderTest {
             assertThat(config.getBudgetCircuitBreakerFailureThreshold()).isEqualTo(9);
             assertThat(config.getBudgetCircuitBreakerResetTimeoutMs()).isEqualTo(9999);
             assertThat(config.getBudgetCircuitBreakerHalfOpenRequests()).isEqualTo(4);
+            assertThat(config.getPricingDefaultCombinedPer1k()).isEqualTo(0.005);
+            assertThat(config.getPricingDefaultInputPer1k()).isEqualTo(0.004);
+            assertThat(config.getPricingDefaultOutputPer1k()).isEqualTo(0.016);
+            assertThat(config.getPricingModels()).containsKey("deepseek");
+            assertThat(config.getPricingModels().get("deepseek")).containsKey("deepseek-chat");
+            PricingEntry deepseek = config.getPricingModels().get("deepseek").get("deepseek-chat");
+            assertThat(deepseek.inputPer1k()).isEqualTo(0.00027);
+            assertThat(deepseek.outputPer1k()).isEqualTo(0.0011);
         } finally {
             System.setProperty("user.dir", origDir);
             System.setProperty("user.home", origHome);

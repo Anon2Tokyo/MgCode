@@ -99,6 +99,7 @@ public class AgentLoop {
             budgetManager.recordActual(
                     budgetKey,
                     callResult.usage(),
+                    llmClient.getProviderName(),
                     llmClient.getModelName(),
                     buildIdempotencyKey(budgetKey, llmCallSeq, llmClient.getModelName(), callResult.providerRequestId())
             );

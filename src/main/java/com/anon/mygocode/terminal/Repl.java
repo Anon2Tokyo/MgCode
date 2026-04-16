@@ -311,7 +311,13 @@ public class Repl {
                     snapshot.taskUsedTokens(), snapshot.taskLimitTokens()));
             renderer.printSystem(String.format("Agent used:   %d / %d tokens",
                     snapshot.agentUsedTokens(), snapshot.agentLimitTokens()));
+            renderer.printSystem(String.format("Input tokens: %d", snapshot.inputTokensUsed()));
+            renderer.printSystem(String.format("Output tokens:%d", snapshot.outputTokensUsed()));
+            renderer.printSystem(String.format("Input cost:   $%.6f", snapshot.inputCostUsd()));
+            renderer.printSystem(String.format("Output cost:  $%.6f", snapshot.outputCostUsd()));
             renderer.printSystem(String.format("Cost(actual): $%.6f", snapshot.actualCostUsd()));
+            renderer.printSystem("Pricing source: " +
+                    (snapshot.pricingSource() == null ? "n/a" : snapshot.pricingSource()));
 
             renderer.printSystem(AnsiRenderer.BOLD + "Budget Metrics" + AnsiRenderer.RESET);
             renderer.printSystem(String.format(
@@ -329,6 +335,18 @@ public class Repl {
                     metrics.backpressureDelayMaxMs(),
                     metrics.exceededRate() * 100.0
             ));
+            renderer.printSystem(String.format(
+                    "tokens(in=%d out=%d total=%d) cost(in=$%.6f out=$%.6f total=$%.6f)",
+                    metrics.inputTokensRecorded(),
+                    metrics.outputTokensRecorded(),
+                    metrics.totalTokensRecorded(),
+                    metrics.inputCostUsd(),
+                    metrics.outputCostUsd(),
+                    metrics.totalCostUsd()
+            ));
+            renderer.printSystem("pricing_source=" +
+                    (metrics.lastPricingSource() == null ? "n/a" : metrics.lastPricingSource()) +
+                    " fallback_uses=" + metrics.fallbackPricingUses());
         } catch (Exception e) {
             renderer.printError("Failed to read budget status: " + e.getMessage());
         }

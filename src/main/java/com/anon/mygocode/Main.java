@@ -6,6 +6,7 @@ import com.anon.mygocode.budget.CircuitBreakerKeyScope;
 import com.anon.mygocode.budget.DefaultBudgetManager;
 import com.anon.mygocode.budget.FileBudgetRepository;
 import com.anon.mygocode.budget.InMemoryIdempotencyStore;
+import com.anon.mygocode.budget.PricingResolver;
 import com.anon.mygocode.cli.CliOptions;
 import com.anon.mygocode.config.AppConfig;
 import com.anon.mygocode.config.ConfigLoader;
@@ -154,7 +155,8 @@ public class Main implements Runnable {
         BudgetManager budgetManager = new DefaultBudgetManager(
                 budgetPolicy,
                 new FileBudgetRepository(session.getSessionDir().resolve("budget-state.json")),
-                new InMemoryIdempotencyStore()
+                new InMemoryIdempotencyStore(),
+                PricingResolver.fromConfig(config)
         );
         AgentLoop loop = new AgentLoop(llmClient, registry, permissions, budgetManager);
 

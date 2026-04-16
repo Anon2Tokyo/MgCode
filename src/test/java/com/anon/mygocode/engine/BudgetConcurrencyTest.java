@@ -39,7 +39,7 @@ class BudgetConcurrencyTest {
                     
                     for (int j = 0; j < updatesPerThread; j++) {
                         TokenUsage usage = new TokenUsage(10, 0, 0, 0);
-                        manager.recordActual(key, usage, "claude-sonnet-4-6", 
+                        manager.recordActual(key, usage, "anthropic", "claude-sonnet-4-6",
                                 idempotencyKey + "-" + j);
                     }
                 } catch (InterruptedException e) {
@@ -95,7 +95,7 @@ class BudgetConcurrencyTest {
                         // Odd threads: record actual usage
                         for (int j = 0; j < 50; j++) {
                             TokenUsage usage = new TokenUsage(5, 3, 0, 0);
-                            manager.recordActual(key, usage, "model", 
+                            manager.recordActual(key, usage, "openai", "model",
                                     "idem-" + threadIndex + "-" + j);
                         }
                     }

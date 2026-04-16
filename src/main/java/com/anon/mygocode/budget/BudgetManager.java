@@ -12,6 +12,7 @@ public interface BudgetManager {
     void recordActual(
             BudgetKey key,
             TokenUsage usage,
+            String provider,
             String model,
             String idempotencyKey
     );

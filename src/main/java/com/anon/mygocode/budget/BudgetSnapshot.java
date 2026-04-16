@@ -7,6 +7,11 @@ public record BudgetSnapshot(
         long sessionLimitTokens,
         long agentUsedTokens,
         long agentLimitTokens,
+        long inputTokensUsed,
+        long outputTokensUsed,
+        double inputCostUsd,
+        double outputCostUsd,
         double estimatedCostUsd,
-        double actualCostUsd
+        double actualCostUsd,
+        String pricingSource
 ) {}

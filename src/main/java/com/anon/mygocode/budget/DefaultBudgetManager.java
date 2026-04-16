@@ -1,6 +1,5 @@
 package com.anon.mygocode.budget;
 
-import com.anon.mygocode.cost.CostTracker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -18,15 +17,24 @@ public class DefaultBudgetManager implements BudgetManager {
     private final BudgetPolicy policy;
     private final BudgetRepository repository;
     private final IdempotencyStore idempotencyStore;
+    private final PricingResolver pricingResolver;
     private final BudgetMetrics metrics = new BudgetMetrics();
     private final ConcurrentHashMap<String, CircuitBreaker> circuitBreakers = new ConcurrentHashMap<>();
 
     public DefaultBudgetManager(BudgetPolicy policy,
                                 BudgetRepository repository,
                                 IdempotencyStore idempotencyStore) {
+        this(policy, repository, idempotencyStore, PricingResolver.defaultResolver());
+    }
+
+    public DefaultBudgetManager(BudgetPolicy policy,
+                                BudgetRepository repository,
+                                IdempotencyStore idempotencyStore,
+                                PricingResolver pricingResolver) {
         this.policy = policy;
         this.repository = repository;
         this.idempotencyStore = idempotencyStore;
+        this.pricingResolver = pricingResolver;
     }
 
     @Override
@@ -97,7 +105,7 @@ public class DefaultBudgetManager implements BudgetManager {
     }
 
     @Override
-    public void recordActual(BudgetKey key, TokenUsage usage, String model, String idempotencyKey) {
+    public void recordActual(BudgetKey key, TokenUsage usage, String provider, String model, String idempotencyKey) {
         if (!policy.enabled()) {
             return;
         }
@@ -105,13 +113,29 @@ public class DefaultBudgetManager implements BudgetManager {
             return;
         }
 
+        CostCalculation calc = estimateCost(provider, model, usage);
         long total = usage.totalTokens();
-        double deltaCost = estimateCost(model, usage);
         BudgetState state = repository.getOrCreate(key);
         // AtomicLong.addAndGet() is thread-safe, no synchronization needed
-        state.addActual(total, total, total, deltaCost);
+        state.addActual(
+                total, total, total,
+                calc.billableInputTokens(),
+                calc.billableOutputTokens(),
+                calc.inputCostUsd(),
+                calc.outputCostUsd(),
+                calc.totalCostUsd(),
+                calc.pricingSource()
+        );
         repository.save(key, state);
-        metrics.onRecord(total, deltaCost);
+        metrics.onRecord(
+                calc.billableInputTokens(),
+                calc.billableOutputTokens(),
+                total,
+                calc.inputCostUsd(),
+                calc.outputCostUsd(),
+                calc.totalCostUsd(),
+                calc.pricingSource()
+        );
     }
 
     @Override
@@ -157,16 +181,24 @@ public class DefaultBudgetManager implements BudgetManager {
     }
 
     // Reuse existing pricing table for MVP.
-    private double estimateCost(String model, TokenUsage usage) {
-        CostTracker.Usage costUsage = new CostTracker.Usage(
-                usage.inputTokens(),
-                usage.outputTokens(),
-                usage.cacheReadTokens(),
-                usage.cacheWriteTokens()
+    private CostCalculation estimateCost(String provider, String model, TokenUsage usage) {
+        PriceResolution price = pricingResolver.resolve(provider, model);
+        long billableInputTokens = Math.max(0, usage.inputTokens())
+                + Math.max(0, usage.cacheReadTokens())
+                + Math.max(0, usage.cacheWriteTokens());
+        long billableOutputTokens = Math.max(0, usage.outputTokens());
+
+        double inputCostUsd = (billableInputTokens / 1000.0) * price.inputPer1k();
+        double outputCostUsd = (billableOutputTokens / 1000.0) * price.outputPer1k();
+        double totalCostUsd = inputCostUsd + outputCostUsd;
+        return new CostCalculation(
+                billableInputTokens,
+                billableOutputTokens,
+                inputCostUsd,
+                outputCostUsd,
+                totalCostUsd,
+                price.source()
         );
-        CostTracker tracker = new CostTracker();
-        tracker.addUsage(model, costUsage, 0);
-        return tracker.getTotalCostUsd();
     }
 
     private CircuitBreaker circuitBreakerFor(BudgetKey key) {
@@ -201,4 +233,13 @@ public class DefaultBudgetManager implements BudgetManager {
                     s.preflightRequests());
         }
     }
+
+    private record CostCalculation(
+            long billableInputTokens,
+            long billableOutputTokens,
+            double inputCostUsd,
+            double outputCostUsd,
+            double totalCostUsd,
+            String pricingSource
+    ) {}
 }

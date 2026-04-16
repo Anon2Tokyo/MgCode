@@ -14,13 +14,19 @@ public class BudgetMetrics {
     private final AtomicLong blockDecisionsTotal = new AtomicLong();
     private final AtomicLong circuitOpenRejectionsTotal = new AtomicLong();
     private final AtomicLong totalTokensRecorded = new AtomicLong();
+    private final AtomicLong inputTokensRecorded = new AtomicLong();
+    private final AtomicLong outputTokensRecorded = new AtomicLong();
+    private final AtomicLong inputCostMicrosUsd = new AtomicLong();
+    private final AtomicLong outputCostMicrosUsd = new AtomicLong();
     private final AtomicLong totalCostMicrosUsd = new AtomicLong();
+    private final AtomicLong fallbackPricingUses = new AtomicLong();
 
     private final AtomicLong backpressureDelaySamples = new AtomicLong();
     private final AtomicLong backpressureDelayTotalMs = new AtomicLong();
     private final AtomicLong backpressureDelayMaxMs = new AtomicLong();
 
     private final AtomicLong lastAlertBucket = new AtomicLong(-1);
+    private volatile String lastPricingSource;
 
     public void onPreflight(BudgetDecision decision, long delayMs, String reason) {
         preflightRequests.incrementAndGet();
@@ -41,16 +47,33 @@ public class BudgetMetrics {
         budgetExceededTotal.incrementAndGet();
     }
 
-    public void onRecord(long tokens, double costUsd) {
-        totalTokensRecorded.addAndGet(Math.max(0, tokens));
-        long micros = Math.round(Math.max(0.0, costUsd) * 1_000_000d);
-        totalCostMicrosUsd.addAndGet(micros);
+    public void onRecord(long inputTokens,
+                         long outputTokens,
+                         long totalTokens,
+                         double inputCostUsd,
+                         double outputCostUsd,
+                         double totalCostUsd,
+                         String pricingSource) {
+        inputTokensRecorded.addAndGet(Math.max(0, inputTokens));
+        outputTokensRecorded.addAndGet(Math.max(0, outputTokens));
+        totalTokensRecorded.addAndGet(Math.max(0, totalTokens));
+        inputCostMicrosUsd.addAndGet(Math.round(Math.max(0.0, inputCostUsd) * 1_000_000d));
+        outputCostMicrosUsd.addAndGet(Math.round(Math.max(0.0, outputCostUsd) * 1_000_000d));
+        totalCostMicrosUsd.addAndGet(Math.round(Math.max(0.0, totalCostUsd) * 1_000_000d));
+        if (pricingSource != null && !pricingSource.isBlank()) {
+            lastPricingSource = pricingSource;
+            if (pricingSource.startsWith("fallback")) {
+                fallbackPricingUses.incrementAndGet();
+            }
+        }
     }
 
     public BudgetMetricsSnapshot snapshot() {
         long requests = preflightRequests.get();
         long exceeded = budgetExceededTotal.get();
         double exceededRate = requests == 0 ? 0.0 : ((double) exceeded / (double) requests);
+        double inputCostUsd = inputCostMicrosUsd.get() / 1_000_000d;
+        double outputCostUsd = outputCostMicrosUsd.get() / 1_000_000d;
         double totalCostUsd = totalCostMicrosUsd.get() / 1_000_000d;
         return new BudgetMetricsSnapshot(
                 requests,
@@ -59,7 +82,13 @@ public class BudgetMetrics {
                 blockDecisionsTotal.get(),
                 circuitOpenRejectionsTotal.get(),
                 totalTokensRecorded.get(),
+                inputTokensRecorded.get(),
+                outputTokensRecorded.get(),
+                inputCostUsd,
+                outputCostUsd,
                 totalCostUsd,
+                lastPricingSource,
+                fallbackPricingUses.get(),
                 backpressureDelaySamples.get(),
                 backpressureDelayTotalMs.get(),
                 backpressureDelayMaxMs.get(),
@@ -87,4 +116,3 @@ public class BudgetMetrics {
         backpressureDelayMaxMs.getAndUpdate(old -> Math.max(old, safe));
     }
 }
-

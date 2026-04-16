@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -125,8 +126,59 @@ public class ConfigLoader {
                 builder.budgetCircuitBreakerHalfOpenRequests(
                         asInt(yaml.get("budget_circuit_breaker_half_open_requests"), 3));
             }
+
+            applyPricingConfig(builder, yaml.get("pricing"));
         } catch (IOException e) {
             System.err.println("Warning: failed to read config file " + configPath + ": " + e.getMessage());
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void applyPricingConfig(AppConfig.AppConfigBuilder builder, Object pricingObj) {
+        if (!(pricingObj instanceof Map<?, ?> pricingMap)) {
+            return;
+        }
+
+        Object defaultsObj = pricingMap.get("defaults");
+        if (defaultsObj instanceof Map<?, ?> defaults) {
+            if (defaults.containsKey("combined_per_1k")) {
+                builder.pricingDefaultCombinedPer1k(asDouble(defaults.get("combined_per_1k"), 0.005));
+            }
+            if (defaults.containsKey("input_per_1k")) {
+                builder.pricingDefaultInputPer1k(asDouble(defaults.get("input_per_1k"), 0.003));
+            }
+            if (defaults.containsKey("output_per_1k")) {
+                builder.pricingDefaultOutputPer1k(asDouble(defaults.get("output_per_1k"), 0.015));
+            }
+        }
+
+        Map<String, Map<String, PricingEntry>> pricingModels = new HashMap<>();
+        Object modelsObj = pricingMap.get("models");
+        if (modelsObj instanceof Map<?, ?> providers) {
+            for (Map.Entry<?, ?> providerEntry : providers.entrySet()) {
+                String provider = asString(providerEntry.getKey());
+                if (provider == null || provider.isBlank()) continue;
+                if (!(providerEntry.getValue() instanceof Map<?, ?> models)) continue;
+
+                Map<String, PricingEntry> modelPricing = new HashMap<>();
+                for (Map.Entry<?, ?> modelEntry : models.entrySet()) {
+                    String model = asString(modelEntry.getKey());
+                    if (model == null || model.isBlank()) continue;
+                    if (!(modelEntry.getValue() instanceof Map<?, ?> priceMap)) continue;
+
+                    double input = asDouble(priceMap.get("input_per_1k"), -1);
+                    double output = asDouble(priceMap.get("output_per_1k"), -1);
+                    if (input > 0 && output > 0) {
+                        modelPricing.put(model, new PricingEntry(input, output));
+                    }
+                }
+                if (!modelPricing.isEmpty()) {
+                    pricingModels.put(provider, modelPricing);
+                }
+            }
+        }
+        if (!pricingModels.isEmpty()) {
+            builder.pricingModels(pricingModels);
         }
     }
 

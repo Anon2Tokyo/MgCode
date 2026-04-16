@@ -4,7 +4,9 @@ import lombok.Builder;
 import lombok.Data;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Application configuration loaded from CLI args, environment variables, and YAML file.
@@ -76,6 +78,21 @@ public class AppConfig {
 
     @Builder.Default
     private int budgetCircuitBreakerHalfOpenRequests = 3;
+
+    /**
+     * Pricing fallback and configured model prices (USD per 1K tokens).
+     */
+    @Builder.Default
+    private double pricingDefaultCombinedPer1k = 0.005;
+
+    @Builder.Default
+    private double pricingDefaultInputPer1k = 0.003;
+
+    @Builder.Default
+    private double pricingDefaultOutputPer1k = 0.015;
+
+    @Builder.Default
+    private Map<String, Map<String, PricingEntry>> pricingModels = new HashMap<>();
 
     /** MCP server connections (optional). Empty list disables MCP entirely. */
     @Builder.Default

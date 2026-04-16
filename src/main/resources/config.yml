@@ -24,6 +24,46 @@ session_dir: ~/.mygocode/sessions
 auto_compact: true
 compact_threshold_tokens: 100000
 
+# Budget controls
+budget_enabled: true
+budget_hard_limit: false
+task_budget_tokens: 10000
+session_budget_tokens: 50000
+agent_budget_tokens: 10000
+budget_warning_threshold: 0.8
+budget_backpressure_threshold: 0.8
+budget_max_backpressure_delay_ms: 5000
+budget_circuit_breaker_enabled: true
+budget_circuit_breaker_key_scope: SESSION
+budget_circuit_breaker_failure_threshold: 5
+budget_circuit_breaker_reset_timeout_ms: 300000
+budget_circuit_breaker_half_open_requests: 3
+
+pricing:
+  defaults:
+    combined_per_1k: 0.005
+    input_per_1k: 0.003
+    output_per_1k: 0.015
+  models:
+    deepseek:
+      deepseek-chat:
+        input_per_1k: 0.00027
+        output_per_1k: 0.0011
+      deepseek-coder:
+        input_per_1k: 0.00027
+        output_per_1k: 0.0011
+    openai:
+      gpt-4o:
+        input_per_1k: 0.0025
+        output_per_1k: 0.01
+      gpt-4o-mini:
+        input_per_1k: 0.00015
+        output_per_1k: 0.0006
+    anthropic:
+      claude-sonnet-4-6:
+        input_per_1k: 0.003
+        output_per_1k: 0.015
+
 # MCP servers (optional). Uncomment and fill in to enable.
 # Each entry launches a subprocess via STDIO transport.
 #

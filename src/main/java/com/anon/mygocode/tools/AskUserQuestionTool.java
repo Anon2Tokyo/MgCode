@@ -42,7 +42,6 @@ public class AskUserQuestionTool implements Tool {
 
     @Override
     public ToolSpecification getToolSpecification() {
-        // The schema mirrors cc-mini's AskUserQuestionTool input_schema.
         // We use a free-form JsonObjectSchema since the nested array structure
         // cannot be fully expressed with the current builder DSL.
         JsonObjectSchema parameters = JsonObjectSchema.builder()

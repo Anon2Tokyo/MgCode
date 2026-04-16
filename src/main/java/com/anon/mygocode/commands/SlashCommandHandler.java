@@ -2,6 +2,7 @@ package com.anon.mygocode.commands;
 
 import com.anon.mygocode.config.AppConfig;
 import com.anon.mygocode.engine.ConversationContext;
+import com.anon.mygocode.memory.MemoryService;
 import com.anon.mygocode.session.SessionStore;
 import com.anon.mygocode.terminal.AnsiRenderer;
 import com.anon.mygocode.tools.ToolRegistry;
@@ -21,7 +22,8 @@ public class SlashCommandHandler {
             AppConfig config,
             SessionStore session,
             ToolRegistry registry,
-            AnsiRenderer renderer
+            AnsiRenderer renderer,
+            MemoryService memoryService
     ) {}
 
     @FunctionalInterface
@@ -72,6 +74,8 @@ public class SlashCommandHandler {
         register("/model",   (ctx, args) -> ctx.renderer().printSystem("Model: " + ctx.config().getModel()));
         register("/exit",    (ctx, args) -> {}); // handled by Repl loop
         register("/quit",    (ctx, args) -> {}); // handled by Repl loop
+        register("/remember", (ctx, args) -> handleRemember(ctx, args));
+        register("/memory",  (ctx, args) -> handleMemory(ctx));
     }
 
     private void printHelp(CommandContext ctx) {
@@ -101,5 +105,32 @@ public class SlashCommandHandler {
         r.printSystem("Model      : " + meta.getModel());
         r.printSystem("Messages   : " + meta.getMessageCount());
         r.printSystem("Created    : " + meta.getCreatedAt());
+    }
+
+    private void handleRemember(CommandContext ctx, String args) {
+        if (args.isBlank()) {
+            ctx.renderer().printError("Usage: /remember <text>");
+            return;
+        }
+        try {
+            ctx.memoryService().appendToDailyLog(args);
+            ctx.renderer().printSystem(AnsiRenderer.DIM + "Memory saved to daily log." + AnsiRenderer.RESET);
+        } catch (Exception e) {
+            ctx.renderer().printError("Failed to save memory: " + e.getMessage());
+        }
+    }
+
+    private void handleMemory(CommandContext ctx) {
+        try {
+            String index = ctx.memoryService().loadMemoryIndex();
+            if (index == null || index.isEmpty()) {
+                ctx.renderer().printSystem("No memories consolidated yet.");
+                return;
+            }
+            ctx.renderer().printSystem(AnsiRenderer.BOLD + "MEMORY.md:" + AnsiRenderer.RESET);
+            ctx.renderer().printSystem(index);
+        } catch (Exception e) {
+            ctx.renderer().printError("Failed to load memory: " + e.getMessage());
+        }
     }
 }

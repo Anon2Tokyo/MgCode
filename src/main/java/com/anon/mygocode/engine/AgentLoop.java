@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Core agent loop: stateless "call API -> execute tools -> call API" cycle.
- *
+ * <p>
  * Design principles:
  * - This class holds NO conversation state (all state is in ConversationContext)
  * - New capabilities are added OUTSIDE this loop (tools, prompts, state)

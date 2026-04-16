@@ -100,7 +100,7 @@ public class Main implements Runnable {
 
         // 8. LoadSkillTool registered after ctx exists (needs ctx reference)
         if (!skillRegistry.isEmpty()) {
-            registry.register(new LoadSkillTool(skillRegistry, ctx));
+            registry.register(new LoadSkillTool(skillRegistry, () -> ctx));
         }
 
         // 3. Create or resume session
@@ -131,7 +131,7 @@ public class Main implements Runnable {
 
         // 5. Start REPL
         try {
-            new Repl(loop, ctx, permissions, registry, config, session).start();
+            new Repl(loop, ctx, permissions, registry, config, session, memory).start();
         } catch (IOException e) {
             renderer.printError("REPL error: " + e.getMessage());
             System.exit(1);

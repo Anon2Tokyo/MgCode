@@ -4,6 +4,7 @@ import com.anon.mygocode.config.AppConfig;
 import com.anon.mygocode.engine.AgentEventListener;
 import com.anon.mygocode.engine.AgentLoop;
 import com.anon.mygocode.engine.ConversationContext;
+import com.anon.mygocode.memory.MemoryService;
 import com.anon.mygocode.permissions.DefaultPermissionChecker;
 import com.anon.mygocode.session.SessionStore;
 import com.anon.mygocode.tools.ToolRegistry;
@@ -36,6 +37,7 @@ public class Repl {
     private final AppConfig config;
     private final SessionStore session;
     private final AnsiRenderer renderer;
+    private final MemoryService memoryService;
 
     public Repl(
             AgentLoop loop,
@@ -43,7 +45,8 @@ public class Repl {
             DefaultPermissionChecker permissions,
             ToolRegistry registry,
             AppConfig config,
-            SessionStore session) {
+            SessionStore session,
+            MemoryService memoryService) {
         this.loop = loop;
         this.ctx = ctx;
         this.permissions = permissions;
@@ -51,6 +54,7 @@ public class Repl {
         this.config = config;
         this.session = session;
         this.renderer = new AnsiRenderer();
+        this.memoryService = memoryService;
     }
 
     /**
@@ -122,6 +126,8 @@ public class Repl {
             case "/status" -> printStatus();
             case "/session" -> printSessionInfo();
             case "/model" -> renderer.printSystem("Model: " + config.getModel());
+            case "/remember" -> handleRemember(args);
+            case "/memory" -> handleMemory();
             default -> renderer.printError("Unknown command: " + command + " (type /help for commands)");
         }
     }
@@ -255,13 +261,15 @@ public class Repl {
 
     private void printHelp() {
         renderer.printSystem(AnsiRenderer.BOLD + "Available commands:" + AnsiRenderer.RESET);
-        renderer.printSystem("  /help    — show this help");
-        renderer.printSystem("  /clear   — clear conversation history");
-        renderer.printSystem("  /status  — show session status");
-        renderer.printSystem("  /session — show session details");
-        renderer.printSystem("  /model   — show current model");
-        renderer.printSystem("  /exit    — exit mygo-code");
-        renderer.printSystem("  /quit    — exit mygo-code");
+        renderer.printSystem("  /help      — show this help");
+        renderer.printSystem("  /clear     — clear conversation history");
+        renderer.printSystem("  /status    — show session status");
+        renderer.printSystem("  /session   — show session details");
+        renderer.printSystem("  /model     — show current model");
+        renderer.printSystem("  /remember  — save a note to daily log");
+        renderer.printSystem("  /memory    — show memory index");
+        renderer.printSystem("  /exit      — exit mygo-code");
+        renderer.printSystem("  /quit      — exit mygo-code");
     }
 
     private void printStatus() {
@@ -278,5 +286,32 @@ public class Repl {
         renderer.printSystem("Model:       " + meta.getModel());
         renderer.printSystem("Messages:    " + meta.getMessageCount());
         renderer.printSystem("Created:     " + meta.getCreatedAt());
+    }
+
+    private void handleRemember(String args) {
+        if (args.isBlank()) {
+            renderer.printError("Usage: /remember <text>");
+            return;
+        }
+        try {
+            memoryService.appendToDailyLog(args);
+            renderer.printSystem(AnsiRenderer.DIM + "Memory saved to daily log." + AnsiRenderer.RESET);
+        } catch (Exception e) {
+            renderer.printError("Failed to save memory: " + e.getMessage());
+        }
+    }
+
+    private void handleMemory() {
+        try {
+            String index = memoryService.loadMemoryIndex();
+            if (index == null || index.isEmpty()) {
+                renderer.printSystem("No memories consolidated yet.");
+                return;
+            }
+            renderer.printSystem(AnsiRenderer.BOLD + "MEMORY.md:" + AnsiRenderer.RESET);
+            renderer.printSystem(index);
+        } catch (Exception e) {
+            renderer.printError("Failed to load memory: " + e.getMessage());
+        }
     }
 }

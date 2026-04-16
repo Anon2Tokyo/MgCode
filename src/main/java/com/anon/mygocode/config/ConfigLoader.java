@@ -1,12 +1,15 @@
 package com.anon.mygocode.config;
 
 import com.anon.mygocode.llm.ModelRegistry;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -31,6 +34,11 @@ public class ConfigLoader {
         AppConfig.AppConfigBuilder builder = AppConfig.builder();
 
         // Layer 2: YAML files (lowest priority)
+        List<McpServerConfig> mcpServers = new ArrayList<>();
+        mcpServers.addAll(loadMcpServers(globalConfigPath()));
+        mcpServers.addAll(loadMcpServers(projectConfigPath()));
+        builder.mcpServers(mcpServers);
+
         applyYamlConfig(builder, globalConfigPath());
         applyYamlConfig(builder, projectConfigPath());
 
@@ -48,6 +56,23 @@ public class ConfigLoader {
         config.setModel(ModelRegistry.resolve(config.getModel()));
 
         return config;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<McpServerConfig> loadMcpServers(Path configPath) {
+        if (!Files.exists(configPath)) return List.of();
+        try {
+            JsonNode root = YAML_MAPPER.readTree(configPath.toFile());
+            JsonNode serversNode = root.get("mcp_servers");
+            
+            if (serversNode == null || !serversNode.isArray()) return List.of();
+
+            return YAML_MAPPER.convertValue(serversNode, 
+                YAML_MAPPER.getTypeFactory().constructCollectionType(List.class, McpServerConfig.class));
+        } catch (IOException e) {
+            System.err.println("Warning: failed to read MCP config from " + configPath + ": " + e.getMessage());
+            return List.of();
+        }
     }
 
     @SuppressWarnings("unchecked")

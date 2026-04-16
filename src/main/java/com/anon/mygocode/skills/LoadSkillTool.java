@@ -10,6 +10,7 @@ import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 
 import java.io.IOException;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * Progressive disclosure tool: the model calls this to activate a skill by name.
@@ -26,11 +27,11 @@ public class LoadSkillTool implements Tool {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final SkillRegistry registry;
-    private final ConversationContext ctx;
+    private final Supplier<ConversationContext> contextProvider;
 
-    public LoadSkillTool(SkillRegistry registry, ConversationContext ctx) {
+    public LoadSkillTool(SkillRegistry registry, Supplier<ConversationContext> contextProvider) {
         this.registry = registry;
-        this.ctx = ctx;
+        this.contextProvider = contextProvider;
     }
 
     @Override
@@ -77,7 +78,7 @@ public class LoadSkillTool implements Tool {
             }
 
             String prompt = registry.getLoader().loadPromptText(skill.get().skillFile(), args);
-            ctx.activateSkill(prompt);
+            contextProvider.get().activateSkill(prompt);
             return ToolResult.success("Skill '" + name + "' activated.");
 
         } catch (IOException e) {

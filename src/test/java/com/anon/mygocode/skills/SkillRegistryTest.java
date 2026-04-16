@@ -60,7 +60,7 @@ class SkillRegistryTest {
                 AppConfig.builder().model("claude-sonnet-4-6").provider("anthropic").maxTokens(8192).build(),
                 "base prompt");
 
-        LoadSkillTool tool = new LoadSkillTool(registry, ctx);
+        LoadSkillTool tool = new LoadSkillTool(registry, () -> ctx);
         ToolResult result = tool.execute("{\"name\":\"nonexistent\"}");
 
         assertThat(result.isSuccess()).isFalse();
@@ -90,7 +90,7 @@ class SkillRegistryTest {
                 AppConfig.builder().model("claude-sonnet-4-6").provider("anthropic").maxTokens(8192).build(),
                 "base prompt");
 
-        LoadSkillTool tool = new LoadSkillTool(registry, ctx);
+        LoadSkillTool tool = new LoadSkillTool(registry, () -> ctx);
         ToolResult result = tool.execute("{\"name\":\"commit\",\"arguments\":\"fix auth bug\"}");
 
         assertThat(result.isSuccess()).isTrue();
@@ -106,7 +106,7 @@ class SkillRegistryTest {
                 AppConfig.builder().model("claude-sonnet-4-6").provider("anthropic").maxTokens(8192).build(),
                 "base");
 
-        LoadSkillTool tool = new LoadSkillTool(registry, ctx);
+        LoadSkillTool tool = new LoadSkillTool(registry, () -> ctx);
         ToolResult result = tool.execute("{}");
 
         assertThat(result.isSuccess()).isFalse();
@@ -116,7 +116,7 @@ class SkillRegistryTest {
     @Test
     void loadSkillTool_isReadOnly() {
         LoadSkillTool tool = new LoadSkillTool(new SkillRegistry(new SkillLoader()),
-                new ConversationContext(
+                () -> new ConversationContext(
                         AppConfig.builder().model("m").provider("p").maxTokens(1).build(), ""));
         assertThat(tool.isReadOnly()).isTrue();
     }

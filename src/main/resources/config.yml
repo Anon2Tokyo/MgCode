@@ -1,0 +1,36 @@
+# mygo-code default configuration
+# Provider: 'anthropic' or 'openai' (OpenAI-compatible APIs like DeepSeek)
+provider: openai
+
+# Model name (depends on provider)
+# Anthropic: claude-sonnet-4-6, claude-opus-4-6, claude-haiku-4-5-20251001
+# OpenAI: gpt-4, gpt-3.5-turbo
+# DeepSeek: deepseek-chat, deepseek-coder (requires base_url)
+model: claude-sonnet-4-6
+
+# API Key (can also be set via environment variable)
+# ANTHROPIC_API_KEY for anthropic provider
+# OPENAI_API_KEY for openai provider
+api_key:
+
+# Base URL (only needed for OpenAI-compatible APIs with custom endpoints)
+# For DeepSeek: https://api.deepseek.com/v1
+# For OpenAI: leave blank to use default
+base_url:
+
+max_tokens: 8192
+memory_dir: ~/.mygocode/memory
+session_dir: ~/.mygocode/sessions
+auto_compact: true
+compact_threshold_tokens: 100000
+
+# MCP servers (optional). Uncomment and fill in to enable.
+# Each entry launches a subprocess via STDIO transport.
+#
+# mcp_servers:
+#   - name: filesystem
+#     command: [npx, -y, "@modelcontextprotocol/server-filesystem", /tmp]
+#   - name: github
+#     command: [npx, -y, "@modelcontextprotocol/server-github"]
+#     env:
+#       GITHUB_PERSONAL_ACCESS_TOKEN: your-token-here

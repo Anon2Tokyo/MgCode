@@ -24,7 +24,7 @@ import java.util.stream.Stream;
 /**
  * Persists conversation sessions to disk in JSONL format.
  *
- * Storage layout (compatible with cc-mini):
+ * Storage layout:
  * <pre>
  * {baseDir}/{sanitized_cwd}/
  *     {session_id}.jsonl       - one ChatMessage per line as JSON

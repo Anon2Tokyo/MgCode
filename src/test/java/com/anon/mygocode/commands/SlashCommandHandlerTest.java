@@ -2,6 +2,7 @@ package com.anon.mygocode.commands;
 
 import com.anon.mygocode.config.AppConfig;
 import com.anon.mygocode.engine.ConversationContext;
+import com.anon.mygocode.memory.MemoryService;
 import com.anon.mygocode.session.SessionMeta;
 import com.anon.mygocode.session.SessionStore;
 import com.anon.mygocode.terminal.AnsiRenderer;
@@ -27,7 +28,7 @@ class SlashCommandHandlerTest {
     @Mock AppConfig config;
     @Mock SessionStore session;
     @Mock ToolRegistry registry;
-
+    @Mock MemoryService memoryService;
     ByteArrayOutputStream outputCapture;
     AnsiRenderer renderer;
     SlashCommandHandler handler;
@@ -37,7 +38,7 @@ class SlashCommandHandlerTest {
         outputCapture = new ByteArrayOutputStream();
         renderer = new AnsiRenderer(new PrintStream(outputCapture));
         handler = new SlashCommandHandler(
-                new SlashCommandHandler.CommandContext(ctx, config, session, registry, renderer));
+            new SlashCommandHandler.CommandContext(ctx, config, session, registry, renderer, memoryService));
     }
 
     // -------------------------------------------------------------------------
@@ -86,12 +87,12 @@ class SlashCommandHandlerTest {
         handler.handle("/help");
         String out = output();
         assertThat(out)
-                .contains("/help")
-                .contains("/clear")
-                .contains("/status")
-                .contains("/session")
-                .contains("/model")
-                .contains("/exit");
+            .contains("/help")
+            .contains("/clear")
+            .contains("/status")
+            .contains("/session")
+            .contains("/model")
+            .contains("/exit");
     }
 
     @Test
@@ -125,22 +126,22 @@ class SlashCommandHandlerTest {
     @Test
     void session_showsSessionMetadata() {
         SessionMeta meta = SessionMeta.builder()
-                .sessionId("test-session-id-1234")
-                .title("Test Session")
-                .cwd("/tmp/project")
-                .model("claude-sonnet-4-6")
-                .messageCount(3)
-                .build();
+            .sessionId("test-session-id-1234")
+            .title("Test Session")
+            .cwd("/tmp/project")
+            .model("claude-sonnet-4-6")
+            .messageCount(3)
+            .build();
         when(session.getMeta()).thenReturn(meta);
 
         handler.handle("/session");
 
         String out = output();
         assertThat(out)
-                .contains("test-session-id-1234")
-                .contains("Test Session")
-                .contains("/tmp/project")
-                .contains("claude-sonnet-4-6");
+            .contains("test-session-id-1234")
+            .contains("Test Session")
+            .contains("/tmp/project")
+            .contains("claude-sonnet-4-6");
     }
 
     @Test
@@ -181,13 +182,13 @@ class SlashCommandHandlerTest {
         var commands = handler.getCommands();
 
         assertThat(commands).containsKeys("/help", "/clear", "/status", "/session",
-                "/model", "/exit", "/quit", "/extra");
+            "/model", "/exit", "/quit", "/extra");
     }
 
     @Test
     void getCommands_returnsUnmodifiableMap() {
         assertThatThrownBy(() -> handler.getCommands().put("/hack", (c, a) -> {}))
-                .isInstanceOf(UnsupportedOperationException.class);
+            .isInstanceOf(UnsupportedOperationException.class);
     }
 
     // -------------------------------------------------------------------------

@@ -118,7 +118,7 @@ public class Repl {
             case "/model" -> renderer.printSystem("Model: " + config.getModel());
             case "/remember" -> handleRemember(args);
             case "/memory" -> handleMemory();
-            case "/budget" -> printBudgetStatus();
+            case "/budget" -> printBudgetStatus(args);
             default -> renderer.printError("Unknown command: " + command + " (type /help for commands)");
         }
     }
@@ -247,7 +247,8 @@ public class Repl {
         renderer.printSystem("  /model     - show current model");
         renderer.printSystem("  /memory    - show memory index");
         renderer.printSystem("  /remember  - save a note to daily log");
-        renderer.printSystem("  /budget    - show budget snapshot and metrics");
+        renderer.printSystem("  /budget    - show current-session budget snapshot and metrics");
+        renderer.printSystem("  /budget all- show workspace cumulative budget snapshot and metrics");
         renderer.printSystem("  /exit      - exit mygo-code");
         renderer.printSystem("  /quit      - exit mygo-code");
     }
@@ -298,13 +299,18 @@ public class Repl {
         }
     }
 
-    private void printBudgetStatus() {
+    private void printBudgetStatus(String args) {
         try {
             String sessionId = session.getSessionId();
-            BudgetSnapshot snapshot = budgetManager.snapshotBySession(sessionId);
+            boolean allSessions = "all".equalsIgnoreCase(args == null ? "" : args.strip());
+            BudgetSnapshot snapshot = budgetManager.snapshotBySession(allSessions ? null : sessionId);
+            BudgetSnapshot workspaceSnapshot = allSessions
+                    ? snapshot
+                    : budgetManager.snapshotBySession(null);
             BudgetMetricsSnapshot metrics = budgetManager.metrics();
 
             renderer.printSystem(AnsiRenderer.BOLD + "Budget Snapshot" + AnsiRenderer.RESET);
+            renderer.printSystem("Scope: " + (allSessions ? "workspace (all sessions)" : "current session"));
             renderer.printSystem(String.format("Session used: %d / %d tokens",
                     snapshot.sessionUsedTokens(), snapshot.sessionLimitTokens()));
             renderer.printSystem(String.format("Task used:    %d / %d tokens",
@@ -318,6 +324,12 @@ public class Repl {
             renderer.printSystem(String.format("Cost(actual): $%.6f", snapshot.actualCostUsd()));
             renderer.printSystem("Pricing source: " +
                     (snapshot.pricingSource() == null ? "n/a" : snapshot.pricingSource()));
+            if (!allSessions
+                    && snapshot.sessionUsedTokens() == 0
+                    && workspaceSnapshot.sessionUsedTokens() > 0) {
+                renderer.printSystem("Tip: you started a new session, so current-session budget is 0.");
+                renderer.printSystem("Use `/budget all` to view cumulative workspace budget, or restart with `--resume <sessionId>`.");
+            }
 
             renderer.printSystem(AnsiRenderer.BOLD + "Budget Metrics" + AnsiRenderer.RESET);
             renderer.printSystem(String.format(
